@@ -1,0 +1,58 @@
+rules:
+  - id: trustfabric-no-eval
+    patterns:
+      - pattern-either:
+          - pattern: eval(...)
+          - pattern: new Function(...)
+    message: "Dynamic code execution (eval/new Function) is prohibited in TrustFabric Nexus."
+    severity: ERROR
+    languages: [typescript, javascript]
+
+  - id: trustfabric-no-shell-exec
+    patterns:
+      - pattern-either:
+          - pattern: child_process.exec(...)
+          - pattern: child_process.execSync(...)
+          - pattern: exec($CMD, ...)
+    message: "Shell-interpolated child_process.exec is prohibited; use execFile with explicit argument arrays."
+    severity: ERROR
+    languages: [typescript, javascript]
+
+  - id: trustfabric-no-dangerous-innerhtml
+    patterns:
+      - pattern-either:
+          - pattern: dangerouslySetInnerHTML
+          - pattern: $EL.innerHTML = $VAL
+    message: "Raw HTML injection via innerHTML or dangerouslySetInnerHTML is prohibited."
+    severity: ERROR
+    languages: [typescript, javascript]
+
+  - id: trustfabric-no-localstorage-auth
+    patterns:
+      - pattern-either:
+          - pattern: localStorage.setItem($K, ...)
+          - pattern: sessionStorage.setItem($K, ...)
+    metavariable-regex:
+      metavariable: $K
+      regex: "(?i).*(token|jwt|auth|secret|admin|key|session).*"
+    message: "Never persist authentication tokens or secrets in browser Web Storage."
+    severity: ERROR
+    languages: [typescript, javascript]
+
+  - id: trustfabric-no-hardcoded-private-key
+    pattern-regex: "-----BEGIN (?:RSA |EC |OPENSSH |)PRIVATE KEY-----"
+    message: "Hardcoded private key material detected in repository."
+    severity: ERROR
+    languages: [generic]
+
+  - id: trustfabric-no-raw-outbound-fetch
+    patterns:
+      - pattern: fetch($URL, ...)
+    paths:
+      include:
+        - server/
+      exclude:
+        - server/security/outboundGuard.ts
+    message: "Server-side outbound fetch should route through safeOutboundFetch for SSRF protection."
+    severity: WARNING
+    languages: [typescript, javascript]

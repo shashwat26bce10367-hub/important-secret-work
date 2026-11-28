@@ -1,0 +1,109 @@
+# TrustFabric Nexus — Production Hardened Container Topology
+# Separates Control Plane, Distributed Redis (TLS/ACL), and Isolated AI Tool Sandbox Worker.
+# NEVER mount /var/run/docker.sock into the sandbox worker or run privileged containers.
+
+services:
+  redis:
+    image: redis:7.4-alpine
+    restart: unless-stopped
+    command: >
+      redis-server
+      --appendonly yes
+      --requirepass ${REDIS_PASSWORD:?REDIS_PASSWORD must be set}
+      --maxmemory 512mb
+      --maxmemory-policy noeviction
+      --protected-mode yes
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=32m
+    volumes:
+      - redis_data:/data
+    networks:
+      - control_plane_internal
+    healthcheck:
+      test: ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD}", "PING"]
+      interval: 15s
+      timeout: 3s
+      retries: 5
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 640M
+          pids: 64
+
+  control-plane:
+    build:
+      context: .
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      NODE_ENV: production
+      TRUSTFABRIC_ENV: production
+      PORT: "3000"
+      TRUSTFABRIC_REDIS_URL: ${TRUSTFABRIC_REDIS_URL:?TRUSTFABRIC_REDIS_URL must be set}
+      TRUSTFABRIC_REDIS_TLS: ${TRUSTFABRIC_REDIS_TLS:-true}
+      TRUSTFABRIC_REPLAY_FAIL_CLOSED: "true"
+      TRUSTFABRIC_KMS_PROVIDER: ${TRUSTFABRIC_KMS_PROVIDER:-gcp_kms}
+      TRUSTFABRIC_KMS_PROJECT_ID: ${TRUSTFABRIC_KMS_PROJECT_ID:-}
+      TRUSTFABRIC_KMS_LOCATION: ${TRUSTFABRIC_KMS_LOCATION:-global}
+      TRUSTFABRIC_KMS_KEYRING: ${TRUSTFABRIC_KMS_KEYRING:-}
+      TRUSTFABRIC_KMS_KEY_ID: ${TRUSTFABRIC_KMS_KEY_ID:-}
+      TRUSTFABRIC_MFA_ENFORCEMENT_MODE: ${TRUSTFABRIC_MFA_ENFORCEMENT_MODE:-enforced}
+      TRUSTFABRIC_IDENTITY_PLATFORM_ENABLED: ${TRUSTFABRIC_IDENTITY_PLATFORM_ENABLED:-true}
+      TRUSTFABRIC_SANDBOX_MODE: ${TRUSTFABRIC_SANDBOX_MODE:-docker}
+      TRUSTFABRIC_SANDBOX_IMAGE: trustfabric-sandbox-worker:latest
+      TRUSTFABRIC_CORS_ORIGINS: ${TRUSTFABRIC_CORS_ORIGINS:?TRUSTFABRIC_CORS_ORIGINS must be set}
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=64m
+    depends_on:
+      redis:
+        condition: service_healthy
+    networks:
+      - control_plane_internal
+    deploy:
+      resources:
+        limits:
+          cpus: "2.0"
+          memory: 1024M
+          pids: 128
+
+  sandbox-worker:
+    build:
+      context: ./docker/sandbox-worker
+      dockerfile: Dockerfile
+    image: trustfabric-sandbox-worker:latest
+    profiles: ["sandbox-image"]
+    user: "65532:65532"
+    read_only: true
+    network_mode: "none"
+    security_opt:
+      - no-new-privileges:true
+      - seccomp:./docker/sandbox-worker/seccomp-profile.json
+    cap_drop:
+      - ALL
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=16m
+    deploy:
+      resources:
+        limits:
+          cpus: "0.25"
+          memory: 128M
+          pids: 32
+
+networks:
+  control_plane_internal:
+    driver: bridge
+
+volumes:
+  redis_data:

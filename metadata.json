@@ -1,0 +1,6 @@
+{
+  "name": "TRUSTFABRIC NEXUS",
+  "description": "Next-generation autonomous AI security operating system featuring a living 3D spatial core, cryptographic agent identity delegation, data flow intelligence, threat constellation investigation, and interactive attack simulation.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,87 @@
+name: TrustFabric Nexus Enterprise DevSecOps CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+  schedule:
+    - cron: "0 4 * * *"
+
+permissions:
+  contents: read
+  security-events: write
+
+jobs:
+  secret-and-static-security:
+    name: Secret Scan, SAST, Dependency & Rules Audit
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: 1. Gitleaks Secret Detection
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: 2. TrustFabric Local Secret & Static Policy Gates
+        run: |
+          npm run security:secrets
+          npm run security:static
+
+      - name: 3. Dependency Vulnerability Audit
+        run: npm run security:dependencies
+
+      - name: 4. OSV-Scanner Vulnerability Scan
+        uses: google/osv-scanner-action/osv-scanner-action@v1
+        continue-on-error: false
+
+      - name: 5. Semgrep Zero Trust SAST
+        uses: returntocorp/semgrep-action@v1
+        with:
+          config: >-
+            p/owasp-top-ten
+            p/typescript
+            .semgrep.yml
+
+      - name: 6. TypeScript Strict Check & Firestore Rules Lint
+        run: |
+          npm run lint
+          npm run lint:rules
+
+      - name: 7. Security & Regression Test Suites
+        run: npm run security:tests
+
+      - name: 8. Production Frontend Build
+        run: npm run build
+
+  container-and-dast:
+    name: Container Hardening & Trivy Image Scan
+    needs: secret-and-static-security
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: 9. Build Sandbox Worker Image
+        run: docker build -t trustfabric-sandbox-worker:ci ./docker/sandbox-worker
+
+      - name: 10. Trivy Container & Filesystem Vulnerability Scan
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: trustfabric-sandbox-worker:ci
+          format: table
+          exit-code: "1"
+          ignore-unfixed: true
+          severity: CRITICAL,HIGH

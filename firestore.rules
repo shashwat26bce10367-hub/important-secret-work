@@ -1,0 +1,1904 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 0: Global Default-Deny Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Reusable Hardened Primitives ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isEmailVerified() {
+      return request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    // Stage 7F.1 Security Fix: Removed hardcoded personal email bootstrap.
+    // Verified SUPER_ADMIN custom claim check only (safe for allow list; zero DB lookups;
+    // cannot be forged by clients and never elevates legacy 'admin' or 'SECURITY_ADMIN').
+    function isSuperAdminClaim() {
+      return isSignedIn()
+        && isEmailVerified()
+        && request.auth.token.rbac_role == 'SUPER_ADMIN';
+    }
+
+    // Super-admin check for role management and recovery snapshot creation (placed after static validation)
+    // Stage 7F.1: ONLY verified SUPER_ADMIN custom claim or authoritative /users/{uid}.role == 'SUPER_ADMIN'.
+    // Legacy 'admin' and 'SECURITY_ADMIN' are NEVER elevated to SUPER_ADMIN.
+    function isSuperAdmin() {
+      return isSignedIn() && isEmailVerified() && (
+        isSuperAdminClaim() ||
+        (
+          exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+          get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'SUPER_ADMIN'
+        )
+      );
+    }
+
+    // Full operational admin check for single-doc operations (placed after static validation)
+    // Preserves legacy 'admin' compatibility at SECURITY_ADMIN operational tier without SUPER_ADMIN elevation.
+    function isAdmin() {
+      return isSignedIn() && isEmailVerified() && (
+        isSuperAdminClaim() ||
+        (
+          exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+          get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role in ['SUPER_ADMIN', 'SECURITY_ADMIN', 'admin']
+        )
+      );
+    }
+
+    // Strict read-only auditor helper for single-doc audit/evidence inspection (never permits writes)
+    function isAuditor() {
+      return isSignedIn() && isEmailVerified()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'AUDITOR';
+    }
+
+    function isReadOnlyAuditorOrAdmin() {
+      return isAdmin() || isAuditor();
+    }
+
+    function isStrLen(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    // Total Array Guarding: validates EVERY element (indices 0..49) in bounded ID lists
+    function isValidBoundedIdAt(arr, idx, minLen, maxLen) {
+      return idx >= arr.size()
+        || (isStrLen(arr[idx], minLen, maxLen) && arr[idx].matches('^[a-zA-Z0-9_\\-]+$'));
+    }
+
+    function isValidBoundedIdSlice10(arr, base, minLen, maxLen) {
+      return isValidBoundedIdAt(arr, base + 0, minLen, maxLen)
+        && isValidBoundedIdAt(arr, base + 1, minLen, maxLen)
+        && isValidBoundedIdAt(arr, base + 2, minLen, maxLen)
+        && isValidBoundedIdAt(arr, base + 3, minLen, maxLen)
+        && isValidBoundedIdAt(arr, base + 4, minLen, maxLen)
+        && isValidBoundedIdAt(arr, base + 5, minLen, maxLen)
+        && isValidBoundedIdAt(arr, base + 6, minLen, maxLen)
+        && isValidBoundedIdAt(arr, base + 7, minLen, maxLen)
+        && isValidBoundedIdAt(arr, base + 8, minLen, maxLen)
+        && isValidBoundedIdAt(arr, base + 9, minLen, maxLen);
+    }
+
+    function isValidBoundedIdList50(arr, minLen, maxLen) {
+      return arr is list
+        && arr.size() <= 50
+        && isValidBoundedIdSlice10(arr, 0, minLen, maxLen)
+        && isValidBoundedIdSlice10(arr, 10, minLen, maxLen)
+        && isValidBoundedIdSlice10(arr, 20, minLen, maxLen)
+        && isValidBoundedIdSlice10(arr, 30, minLen, maxLen)
+        && isValidBoundedIdSlice10(arr, 40, minLen, maxLen);
+    }
+
+    // Strict PHANTOMNET signal weight/cap map validator (allowed keys, int type, 0..100 bounds)
+    function isValidSignalScoreEntry(m, key) {
+      return !(key in m) || (m[key] is int && m[key] >= 0 && m[key] <= 100);
+    }
+
+    function isValidSignalScoreMap(m) {
+      return m is map
+        && m.size() <= 14
+        && m.keys().hasOnly([
+          'DECOY_RESOURCE_ACCESS',
+          'IMPERSONATION_ATTEMPT',
+          'REVOKED_CREDENTIAL_USE',
+          'EXPIRED_CREDENTIAL_USE',
+          'REPEATED_UNAUTHORIZED_ACCESS',
+          'REPEATED_AUTH_FAILURE',
+          'UNAUTHORIZED_CONFIDENTIAL_EXPORT',
+          'UNUSUAL_REQUEST_FREQUENCY',
+          'GATEWAY_BYPASS_ATTEMPT',
+          'RESTRICTED_TIER_ACCESS_ATTEMPT',
+          'OUT_OF_SCOPE_DELEGATION_ATTEMPT',
+          'POST_SUSPENSION_ACTIVITY',
+          'REPLAY_ATTACK_ATTEMPT',
+          'LOW_RISK_COMBINATION_ESCALATION'
+        ])
+        && isValidSignalScoreEntry(m, 'DECOY_RESOURCE_ACCESS')
+        && isValidSignalScoreEntry(m, 'IMPERSONATION_ATTEMPT')
+        && isValidSignalScoreEntry(m, 'REVOKED_CREDENTIAL_USE')
+        && isValidSignalScoreEntry(m, 'EXPIRED_CREDENTIAL_USE')
+        && isValidSignalScoreEntry(m, 'REPEATED_UNAUTHORIZED_ACCESS')
+        && isValidSignalScoreEntry(m, 'REPEATED_AUTH_FAILURE')
+        && isValidSignalScoreEntry(m, 'UNAUTHORIZED_CONFIDENTIAL_EXPORT')
+        && isValidSignalScoreEntry(m, 'UNUSUAL_REQUEST_FREQUENCY')
+        && isValidSignalScoreEntry(m, 'GATEWAY_BYPASS_ATTEMPT')
+        && isValidSignalScoreEntry(m, 'RESTRICTED_TIER_ACCESS_ATTEMPT')
+        && isValidSignalScoreEntry(m, 'OUT_OF_SCOPE_DELEGATION_ATTEMPT')
+        && isValidSignalScoreEntry(m, 'POST_SUSPENSION_ACTIVITY')
+        && isValidSignalScoreEntry(m, 'REPLAY_ATTACK_ATTEMPT')
+        && isValidSignalScoreEntry(m, 'LOW_RISK_COMBINATION_ESCALATION');
+    }
+
+    // --- Validation Blueprints (Anti-Update-Gap) ---
+    function isValidUser(data) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'role', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'displayName', 'role', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && isStrLen(data.email, 3, 254)
+        && isStrLen(data.displayName, 1, 120)
+        && data.role in ['admin', 'user', 'SUPER_ADMIN', 'SECURITY_ADMIN', 'SECURITY_ANALYST', 'AUDITOR', 'VIEWER']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAgent(data) {
+      return data.keys().hasAll([
+          'id', 'name', 'agent_type', 'role', 'description', 'status', 'model_name',
+          'did', 'delegator', 'delegation_depth', 'trust_score', 'anomaly_drift',
+          'is_demo_seeded', 'ownerUid', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'name', 'agent_type', 'role', 'description', 'status', 'model_name',
+          'did', 'delegator', 'delegation_depth', 'trust_score', 'anomaly_drift',
+          'is_demo_seeded', 'ownerUid', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && isStrLen(data.name, 2, 120)
+        && isStrLen(data.agent_type, 2, 80)
+        && data.role in ['Research', 'Finance', 'HR', 'Customer Support', 'Operations', 'Administrator']
+        && isStrLen(data.description, 0, 500)
+        && data.status in ['ACTIVE', 'INACTIVE', 'SUSPENDED', 'DEACTIVATED']
+        && isStrLen(data.model_name, 2, 100)
+        && isStrLen(data.did, 8, 128)
+        && isStrLen(data.delegator, 2, 160)
+        && data.delegation_depth is int && data.delegation_depth >= 0 && data.delegation_depth <= 10
+        && data.trust_score is int && data.trust_score >= 0 && data.trust_score <= 100
+        && data.anomaly_drift is number && data.anomaly_drift >= 0 && data.anomaly_drift <= 1.0
+        && data.is_demo_seeded is bool
+        && isValidId(data.ownerUid)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidResource(data) {
+      return data.keys().hasAll([
+          'id', 'code', 'name', 'kind', 'classification', 'owner_team',
+          'encryption', 'records_count', 'restrictions', 'is_decoy',
+          'is_active', 'ownerUid', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'code', 'name', 'kind', 'classification', 'owner_team',
+          'encryption', 'records_count', 'restrictions', 'is_decoy',
+          'is_active', 'ownerUid', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && isStrLen(data.code, 2, 80) && data.code.matches('^[A-Z0-9_\\-]+$')
+        && isStrLen(data.name, 2, 160)
+        && isStrLen(data.kind, 2, 40)
+        && data.classification in ['PUBLIC', 'INTERNAL', 'CONFIDENTIAL']
+        && isStrLen(data.owner_team, 1, 100)
+        && isStrLen(data.encryption, 1, 120)
+        && isStrLen(data.records_count, 1, 64)
+        && isStrLen(data.restrictions, 0, 500)
+        && data.is_decoy is bool
+        && data.is_active is bool
+        && isValidId(data.ownerUid)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPermission(data) {
+      return data.keys().hasAll([
+          'id', 'agent_id', 'permission_code', 'resource_target', 'action',
+          'status', 'delegable', 'granted_by', 'ownerUid', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'agent_id', 'permission_code', 'resource_target', 'action',
+          'status', 'delegable', 'delegation_id', 'parent_permission_id',
+          'granted_by', 'ownerUid', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.agent_id)
+        && isStrLen(data.permission_code, 3, 100)
+        && isStrLen(data.resource_target, 1, 100)
+        && data.action in ['read', 'write', 'update', 'delete', 'export']
+        && data.status in ['ACTIVE', 'REVOKED']
+        && data.delegable is bool
+        && (!('delegation_id' in data) || isValidId(data.delegation_id))
+        && (!('parent_permission_id' in data) || isValidId(data.parent_permission_id))
+        && isStrLen(data.granted_by, 1, 128)
+        && isValidId(data.ownerUid)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidDelegation(data) {
+      return data.keys().hasAll([
+          'id', 'parent_agent_id', 'child_agent_id', 'scope', 'is_active',
+          'granted_by', 'expires_at', 'ownerUid', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'parent_agent_id', 'child_agent_id', 'scope', 'is_active',
+          'granted_by', 'expires_at', 'ownerUid', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.parent_agent_id)
+        && isValidId(data.child_agent_id)
+        && data.parent_agent_id != data.child_agent_id
+        && isStrLen(data.scope, 3, 255)
+        && data.is_active is bool
+        && isStrLen(data.granted_by, 1, 128)
+        && isStrLen(data.expires_at, 4, 64)
+        && isValidId(data.ownerUid)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPolicy(data) {
+      return data.keys().hasAll([
+          'id', 'name', 'description', 'enabled', 'priority', 'subject_role',
+          'action_scope', 'resource_classification', 'resource_code',
+          'require_approved_destination', 'condition_expression', 'effect',
+          'hit_count_24h', 'ownerUid', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'name', 'description', 'enabled', 'priority', 'subject_role',
+          'action_scope', 'resource_classification', 'resource_code',
+          'require_approved_destination', 'condition_expression', 'effect',
+          'hit_count_24h', 'ownerUid', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && isStrLen(data.name, 2, 160)
+        && isStrLen(data.description, 0, 500)
+        && data.enabled is bool
+        && data.priority is int && data.priority >= 0 && data.priority <= 1000
+        && isStrLen(data.subject_role, 1, 80)
+        && isStrLen(data.action_scope, 1, 120)
+        && data.resource_classification in ['PUBLIC', 'INTERNAL', 'CONFIDENTIAL', 'ANY']
+        && isStrLen(data.resource_code, 1, 80)
+        && data.require_approved_destination is bool
+        && isStrLen(data.condition_expression, 1, 255)
+        && data.effect in ['ALLOW', 'DENY', 'QUARANTINE']
+        && data.hit_count_24h is int && data.hit_count_24h >= 0
+        && isValidId(data.ownerUid)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAccessRequest(data) {
+      return data.keys().hasAll([
+          'request_id', 'claimed_agent_id', 'authenticated_agent_id', 'resource_code',
+          'action', 'purpose', 'destination', 'decision', 'reason', 'risk_level',
+          'ownerUid', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'request_id', 'claimed_agent_id', 'authenticated_agent_id', 'resource_code',
+          'action', 'purpose', 'destination', 'decision', 'reason', 'risk_level',
+          'ownerUid', 'createdAt'
+        ])
+        && isValidId(data.request_id)
+        && isStrLen(data.claimed_agent_id, 1, 64)
+        && isStrLen(data.authenticated_agent_id, 0, 64)
+        && isStrLen(data.resource_code, 1, 80)
+        && data.action in ['read', 'write', 'update', 'delete', 'export']
+        && isStrLen(data.purpose, 1, 500)
+        && isStrLen(data.destination, 0, 160)
+        && data.decision in ['ALLOW', 'DENY']
+        && isStrLen(data.reason, 1, 500)
+        && data.risk_level in ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL']
+        && isValidId(data.ownerUid)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidSecurityEvent(data) {
+      return data.keys().hasAll([
+          'id', 'request_id', 'event_type', 'agent_id', 'severity', 'decision',
+          'summary', 'ownerUid', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'request_id', 'event_type', 'agent_id', 'severity', 'decision',
+          'summary', 'ownerUid', 'createdAt'
+        ])
+        && isValidId(data.id)
+        && isStrLen(data.request_id, 0, 80)
+        && isStrLen(data.event_type, 2, 160)
+        && isStrLen(data.agent_id, 1, 64)
+        && data.severity in ['INFO', 'WARNING', 'CRITICAL']
+        && data.decision in ['ALLOW', 'DENY']
+        && isStrLen(data.summary, 1, 500)
+        && isValidId(data.ownerUid)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidThreatIncident(data) {
+      return data.keys().hasAll([
+          'id', 'title', 'severity', 'category', 'agent_id', 'agent_name',
+          'target_resource', 'vector_summary', 'contained', 'ownerUid',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'title', 'severity', 'category', 'agent_id', 'agent_name',
+          'target_resource', 'vector_summary', 'contained', 'ownerUid',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && isStrLen(data.title, 2, 160)
+        && data.severity in ['critical', 'high', 'medium']
+        && data.category in ['exfiltration', 'privilege-escalation', 'decoy-trip', 'lateral-probe']
+        && isStrLen(data.agent_id, 1, 64)
+        && isStrLen(data.agent_name, 1, 120)
+        && isStrLen(data.target_resource, 1, 160)
+        && isStrLen(data.vector_summary, 1, 500)
+        && data.contained is bool
+        && isValidId(data.ownerUid)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidDataEvent(data) {
+      return data.keys().hasAll([
+          'id', 'request_id', 'agent_id', 'agent_name', 'source_resource',
+          'destination', 'action', 'classification', 'policy_result', 'decision',
+          'risk_signal', 'interrupted', 'ownerUid', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'request_id', 'agent_id', 'agent_name', 'source_resource',
+          'destination', 'action', 'classification', 'policy_result', 'decision',
+          'risk_signal', 'interrupted', 'ownerUid', 'createdAt'
+        ])
+        && isValidId(data.id)
+        && isStrLen(data.request_id, 1, 80)
+        && isStrLen(data.agent_id, 0, 64)
+        && isStrLen(data.agent_name, 1, 120)
+        && isStrLen(data.source_resource, 1, 80)
+        && isStrLen(data.destination, 0, 160)
+        && isStrLen(data.action, 1, 16)
+        && isStrLen(data.classification, 1, 16)
+        && isStrLen(data.policy_result, 1, 80)
+        && data.decision in ['ALLOW', 'DENY']
+        && isStrLen(data.risk_signal, 0, 255)
+        && data.interrupted is bool
+        && isValidId(data.ownerUid)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidAuditRecord(data) {
+      return data.keys().hasAll([
+          'id', 'request_id', 'event_type', 'agent_id', 'agent_name', 'resource_name',
+          'decision', 'severity', 'policy_id', 'summary', 'payload',
+          'sha256_hash', 'prev_hash', 'ownerUid', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'request_id', 'event_type', 'agent_id', 'agent_name', 'resource_name',
+          'decision', 'severity', 'policy_id', 'summary', 'payload',
+          'sha256_hash', 'prev_hash', 'ownerUid', 'createdAt'
+        ])
+        && isValidId(data.id)
+        && isStrLen(data.request_id, 0, 80)
+        && isStrLen(data.event_type, 2, 160)
+        && isStrLen(data.agent_id, 1, 64)
+        && isStrLen(data.agent_name, 1, 120)
+        && isStrLen(data.resource_name, 1, 160)
+        && data.decision in ['ALLOW', 'DENY']
+        && data.severity in ['INFO', 'WARNING', 'CRITICAL']
+        && isStrLen(data.policy_id, 1, 64)
+        && isStrLen(data.summary, 1, 500)
+        && data.payload is map
+        && isStrLen(data.sha256_hash, 64, 64)
+        && isStrLen(data.prev_hash, 64, 64)
+        && isValidId(data.ownerUid)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidSystemConfig(data) {
+      return data.keys().hasAll([
+          'id', 'ed25519RotationHours', 'maxDelegationDepth',
+          'autoQuarantineOnDecoy', 'strictDlpInspection',
+          'evidenceRetentionDays', 'ownerUid', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ed25519RotationHours', 'maxDelegationDepth',
+          'autoQuarantineOnDecoy', 'strictDlpInspection',
+          'evidenceRetentionDays', 'ownerUid', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.ed25519RotationHours is int && data.ed25519RotationHours >= 1 && data.ed25519RotationHours <= 168
+        && data.maxDelegationDepth is int && data.maxDelegationDepth >= 1 && data.maxDelegationDepth <= 6
+        && data.autoQuarantineOnDecoy is bool
+        && data.strictDlpInspection is bool
+        && data.evidenceRetentionDays is int && data.evidenceRetentionDays >= 1 && data.evidenceRetentionDays <= 3650
+        && isValidId(data.ownerUid)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidDestination(data) {
+      return data.keys().hasAll([
+          'destination_id', 'name', 'type', 'endpoint', 'status',
+          'allowed_agent_ids', 'allowed_classifications', 'store_payload_explicitly',
+          'ownerUid', 'created_at', 'updated_at'
+        ])
+        && data.keys().hasOnly([
+          'destination_id', 'name', 'type', 'endpoint', 'status',
+          'allowed_agent_ids', 'allowed_classifications', 'store_payload_explicitly',
+          'ownerUid', 'created_at', 'updated_at'
+        ])
+        && isValidId(data.destination_id)
+        && data.destination_id.size() >= 3 && data.destination_id.size() <= 64
+        && isStrLen(data.name, 2, 160)
+        && data.type in ['INTERNAL_SECURE_RECEIVER', 'COMPLIANCE_BUCKET', 'ERP_ARCHIVE', 'LEDGER_SINK']
+        && isStrLen(data.endpoint, 2, 160)
+        && data.status in ['ACTIVE', 'DISABLED']
+        && data.allowed_agent_ids is list
+        && data.allowed_agent_ids.size() <= 50
+        && isValidBoundedIdList50(data.allowed_agent_ids, 1, 64)
+        && data.allowed_classifications is list
+        && data.allowed_classifications.size() >= 1
+        && data.allowed_classifications.size() <= 3
+        && data.allowed_classifications.hasOnly(['PUBLIC', 'INTERNAL', 'CONFIDENTIAL'])
+        && data.store_payload_explicitly is bool
+        && isValidId(data.ownerUid)
+        && data.created_at is timestamp
+        && data.updated_at is timestamp;
+    }
+
+    function isValidIngestRequest(data) {
+      return data.keys().hasAll([
+          'request_id', 'nonce', 'agent_id', 'destination_id',
+          'decision', 'payload_sha256', 'payload_bytes', 'ownerUid', 'created_at'
+        ])
+        && data.keys().hasOnly([
+          'request_id', 'nonce', 'agent_id', 'destination_id',
+          'decision', 'payload_sha256', 'payload_bytes', 'ownerUid', 'created_at'
+        ])
+        && isValidId(data.request_id)
+        && data.request_id.size() >= 3 && data.request_id.size() <= 80
+        && isStrLen(data.nonce, 8, 128) && data.nonce.matches('^[a-zA-Z0-9_.\\-]+$')
+        && isStrLen(data.agent_id, 3, 64)
+        && isStrLen(data.destination_id, 3, 64)
+        && data.decision in ['ALLOW', 'DENY']
+        && isStrLen(data.payload_sha256, 64, 64)
+        && data.payload_bytes is int && data.payload_bytes >= 0 && data.payload_bytes <= 1048576
+        && isValidId(data.ownerUid)
+        && data.created_at is timestamp;
+    }
+
+    function isValidIngestNonce(data) {
+      return data.keys().hasAll([
+          'nonce_key', 'agent_id', 'nonce', 'request_id', 'ownerUid', 'created_at'
+        ])
+        && data.keys().hasOnly([
+          'nonce_key', 'agent_id', 'nonce', 'request_id', 'ownerUid', 'created_at'
+        ])
+        && isValidId(data.nonce_key) && data.nonce_key.size() >= 8
+        && isStrLen(data.agent_id, 3, 64)
+        && isStrLen(data.nonce, 8, 128)
+        && isStrLen(data.request_id, 3, 80)
+        && isValidId(data.ownerUid)
+        && data.created_at is timestamp;
+    }
+
+    function isValidIngestExport(data) {
+      return data.keys().hasAll([
+          'event_id', 'request_id', 'agent_id', 'destination_id',
+          'resource_code', 'data_classification', 'decision', 'error_code',
+          'reason', 'payload_sha256', 'payload_bytes', 'payload_stored',
+          'audit_record_id', 'audit_sha256', 'ownerUid', 'created_at'
+        ])
+        && data.keys().hasOnly([
+          'event_id', 'request_id', 'agent_id', 'destination_id',
+          'resource_code', 'data_classification', 'decision', 'error_code',
+          'reason', 'payload_sha256', 'payload_bytes', 'payload_stored',
+          'audit_record_id', 'audit_sha256', 'ownerUid', 'created_at'
+        ])
+        && isValidId(data.event_id)
+        && isValidId(data.request_id)
+        && data.request_id.size() >= 3 && data.request_id.size() <= 80
+        && isStrLen(data.agent_id, 1, 64)
+        && isStrLen(data.destination_id, 1, 64)
+        && isStrLen(data.resource_code, 1, 80)
+        && data.data_classification in ['PUBLIC', 'INTERNAL', 'CONFIDENTIAL']
+        && data.decision in ['ALLOW', 'DENY']
+        && isStrLen(data.error_code, 0, 64)
+        && isStrLen(data.reason, 1, 500)
+        && isStrLen(data.payload_sha256, 64, 64)
+        && data.payload_bytes is int && data.payload_bytes >= 0 && data.payload_bytes <= 1048576
+        && data.payload_stored is bool
+        && isStrLen(data.audit_record_id, 1, 64)
+        && isStrLen(data.audit_sha256, 64, 64)
+        && isValidId(data.ownerUid)
+        && data.created_at is timestamp;
+    }
+
+    // --- Phase 5 PHANTOMNET Validation Blueprints ---
+    function isValidPhantomNetDecoy(data) {
+      return data.keys().hasAll([
+          'decoy_id', 'decoy_name', 'decoy_type', 'resource_code', 'classification',
+          'description', 'status', 'visibility_scope', 'detection_rule_id',
+          'created_by', 'ownerUid', 'created_at', 'updated_at'
+        ])
+        && data.keys().hasOnly([
+          'decoy_id', 'decoy_name', 'decoy_type', 'resource_code', 'classification',
+          'description', 'status', 'visibility_scope', 'detection_rule_id',
+          'created_by', 'ownerUid', 'created_at', 'updated_at'
+        ])
+        && isValidId(data.decoy_id)
+        && data.decoy_id.size() >= 3 && data.decoy_id.size() <= 64
+        && isStrLen(data.decoy_name, 2, 160)
+        && data.decoy_type in [
+          'DECOY_DATABASE',
+          'DECOY_API_ENDPOINT',
+          'DECOY_FINANCIAL_RECORDS',
+          'DECOY_HR_RECORDS',
+          'DECOY_CREDENTIALS',
+          'DECOY_DOCUMENT_REPO'
+        ]
+        && isStrLen(data.resource_code, 3, 80) && data.resource_code.matches('^[A-Z0-9_\\-]+$')
+        && data.classification in ['PUBLIC', 'INTERNAL', 'CONFIDENTIAL']
+        && isStrLen(data.description, 0, 500)
+        && data.status in ['ACTIVE', 'INACTIVE']
+        && isStrLen(data.visibility_scope, 2, 120)
+        && isStrLen(data.detection_rule_id, 3, 64)
+        && isStrLen(data.created_by, 1, 128)
+        && isValidId(data.ownerUid)
+        && data.created_at is timestamp
+        && data.updated_at is timestamp;
+    }
+
+    function isValidPhantomNetThreatEvent(data) {
+      return data.keys().hasAll([
+          'event_id', 'source_event_id', 'request_id', 'agent_id', 'signal_type',
+          'source_module', 'resource_code', 'raw_severity', 'base_weight',
+          'title', 'description', 'is_demo_data', 'ownerUid', 'created_at'
+        ])
+        && data.keys().hasOnly([
+          'event_id', 'source_event_id', 'request_id', 'agent_id', 'signal_type',
+          'source_module', 'resource_code', 'raw_severity', 'base_weight',
+          'title', 'description', 'is_demo_data', 'ownerUid', 'created_at'
+        ])
+        && isValidId(data.event_id)
+        && data.event_id.size() >= 3 && data.event_id.size() <= 64
+        && isStrLen(data.source_event_id, 3, 128)
+        && isStrLen(data.request_id, 0, 80)
+        && isStrLen(data.agent_id, 1, 64)
+        && isStrLen(data.signal_type, 3, 64)
+        && data.source_module in ['GATEWAY', 'DELEGATE_ZERO', 'DATASHADOW', 'SECURE_INGEST', 'PHANTOMNET']
+        && isStrLen(data.resource_code, 0, 80)
+        && data.raw_severity in ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL']
+        && data.base_weight is int && data.base_weight >= 0 && data.base_weight <= 100
+        && isStrLen(data.title, 2, 160)
+        && isStrLen(data.description, 2, 500)
+        && data.is_demo_data is bool
+        && isValidId(data.ownerUid)
+        && data.created_at is timestamp;
+    }
+
+    function isValidPhantomNetIncident(data) {
+      return data.keys().hasAll([
+          'incident_id', 'agent_id', 'incident_type', 'title', 'description',
+          'severity', 'threat_score', 'related_event_ids', 'related_request_ids',
+          'status', 'containment_status', 'assigned_to', 'resolution_notes',
+          'is_demo_data', 'ownerUid', 'created_at', 'updated_at'
+        ])
+        && data.keys().hasOnly([
+          'incident_id', 'agent_id', 'incident_type', 'title', 'description',
+          'severity', 'threat_score', 'related_event_ids', 'related_request_ids',
+          'status', 'containment_status', 'assigned_to', 'resolution_notes',
+          'is_demo_data', 'ownerUid', 'created_at', 'updated_at'
+        ])
+        && isValidId(data.incident_id)
+        && data.incident_id.size() >= 3 && data.incident_id.size() <= 64
+        && isStrLen(data.agent_id, 1, 64)
+        && isStrLen(data.incident_type, 2, 64)
+        && isStrLen(data.title, 2, 160)
+        && isStrLen(data.description, 2, 600)
+        && data.severity in ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL']
+        && data.threat_score is int && data.threat_score >= 0 && data.threat_score <= 100
+        && data.related_event_ids is list && data.related_event_ids.size() <= 50
+        && isValidBoundedIdList50(data.related_event_ids, 1, 64)
+        && data.related_request_ids is list && data.related_request_ids.size() <= 50
+        && isValidBoundedIdList50(data.related_request_ids, 1, 80)
+        && data.status in ['NEW', 'INVESTIGATING', 'CONTAINED', 'RESOLVED', 'FALSE_POSITIVE']
+        && data.containment_status in ['NONE', 'RECOMMENDED', 'CONTAINED', 'RELEASED']
+        && isStrLen(data.assigned_to, 0, 128)
+        && isStrLen(data.resolution_notes, 0, 600)
+        && data.is_demo_data is bool
+        && isValidId(data.ownerUid)
+        && data.created_at is timestamp
+        && data.updated_at is timestamp;
+    }
+
+    function isValidPhantomNetAlert(data) {
+      return data.keys().hasAll([
+          'alert_id', 'incident_id', 'agent_id', 'severity', 'alert_type',
+          'message', 'acknowledged', 'acknowledged_by', 'ownerUid',
+          'created_at', 'updated_at'
+        ])
+        && data.keys().hasOnly([
+          'alert_id', 'incident_id', 'agent_id', 'severity', 'alert_type',
+          'message', 'acknowledged', 'acknowledged_by', 'ownerUid',
+          'created_at', 'updated_at'
+        ])
+        && isValidId(data.alert_id)
+        && data.alert_id.size() >= 3 && data.alert_id.size() <= 64
+        && isStrLen(data.incident_id, 0, 64)
+        && isStrLen(data.agent_id, 1, 64)
+        && data.severity in ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL']
+        && data.alert_type in [
+          'NEW_INCIDENT',
+          'SEVERITY_ESCALATED',
+          'DECOY_ACCESS',
+          'CREDENTIAL_MISUSE',
+          'CONTAINMENT_EXECUTED',
+          'CONTAINMENT_RECOMMENDED',
+          'INCIDENT_RESOLVED'
+        ]
+        && isStrLen(data.message, 2, 500)
+        && data.acknowledged is bool
+        && isStrLen(data.acknowledged_by, 0, 128)
+        && isValidId(data.ownerUid)
+        && data.created_at is timestamp
+        && data.updated_at is timestamp;
+    }
+
+    function isValidPhantomNetRiskScore(data) {
+      return data.keys().hasAll([
+          'agent_id', 'score', 'severity', 'critical_floor_locked',
+          'explanation', 'window_minutes', 'ownerUid', 'calculated_at',
+          'created_at', 'updated_at'
+        ])
+        && data.keys().hasOnly([
+          'agent_id', 'score', 'severity', 'critical_floor_locked',
+          'explanation', 'window_minutes', 'ownerUid', 'calculated_at',
+          'created_at', 'updated_at'
+        ])
+        && isValidId(data.agent_id)
+        && data.agent_id.size() >= 3 && data.agent_id.size() <= 64
+        && data.score is int && data.score >= 0 && data.score <= 100
+        && data.severity in ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL']
+        && data.critical_floor_locked is bool
+        && isStrLen(data.explanation, 2, 500)
+        && data.window_minutes is int && data.window_minutes >= 5 && data.window_minutes <= 1440
+        && isValidId(data.ownerUid)
+        && data.calculated_at is timestamp
+        && data.created_at is timestamp
+        && data.updated_at is timestamp;
+    }
+
+    function isValidPhantomNetContainmentAction(data) {
+      return data.keys().hasAll([
+          'action_id', 'incident_id', 'agent_id', 'action_type', 'mode',
+          'reason', 'resulting_agent_status', 'executed_by', 'ownerUid', 'created_at'
+        ])
+        && data.keys().hasOnly([
+          'action_id', 'incident_id', 'agent_id', 'action_type', 'mode',
+          'reason', 'resulting_agent_status', 'executed_by', 'ownerUid', 'created_at'
+        ])
+        && isValidId(data.action_id)
+        && data.action_id.size() >= 3 && data.action_id.size() <= 64
+        && isValidId(data.incident_id)
+        && isStrLen(data.agent_id, 3, 64)
+        && data.action_type in ['CONTAIN', 'RELEASE', 'AUTO_CONTAIN']
+        && data.mode in ['MANUAL', 'POLICY_AUTO']
+        && isStrLen(data.reason, 2, 500)
+        && data.resulting_agent_status in ['ACTIVE', 'INACTIVE', 'SUSPENDED', 'DEACTIVATED']
+        && isStrLen(data.executed_by, 1, 128)
+        && isValidId(data.ownerUid)
+        && data.created_at is timestamp;
+    }
+
+    function isValidPhantomNetScoringConfig(data) {
+      return data.keys().hasAll([
+          'config_id', 'window_minutes', 'decay_half_life_minutes',
+          'frequency_threshold_per_minute', 'auto_contain_on_decoy',
+          'auto_contain_on_bypass', 'auto_contain_critical_threshold',
+          'default_containment_duration_minutes', 'per_signal_caps',
+          'weights', 'updated_by', 'ownerUid', 'created_at', 'updated_at'
+        ])
+        && data.keys().hasOnly([
+          'config_id', 'window_minutes', 'decay_half_life_minutes',
+          'frequency_threshold_per_minute', 'auto_contain_on_decoy',
+          'auto_contain_on_bypass', 'auto_contain_critical_threshold',
+          'default_containment_duration_minutes', 'per_signal_caps',
+          'weights', 'updated_by', 'ownerUid', 'created_at', 'updated_at'
+        ])
+        && isValidId(data.config_id)
+        && data.config_id.size() >= 3 && data.config_id.size() <= 64
+        && data.window_minutes is int && data.window_minutes >= 5 && data.window_minutes <= 1440
+        && data.decay_half_life_minutes is int && data.decay_half_life_minutes >= 5 && data.decay_half_life_minutes <= 1440
+        && data.frequency_threshold_per_minute is int && data.frequency_threshold_per_minute >= 2 && data.frequency_threshold_per_minute <= 500
+        && data.auto_contain_on_decoy is bool
+        && data.auto_contain_on_bypass is bool
+        && (data.auto_contain_critical_threshold == null || (data.auto_contain_critical_threshold is int && data.auto_contain_critical_threshold >= 1 && data.auto_contain_critical_threshold <= 100))
+        && (data.default_containment_duration_minutes == null || (data.default_containment_duration_minutes is int && data.default_containment_duration_minutes >= 1 && data.default_containment_duration_minutes <= 10080))
+        && isValidSignalScoreMap(data.per_signal_caps)
+        && isValidSignalScoreMap(data.weights)
+        && isStrLen(data.updated_by, 1, 128)
+        && isValidId(data.ownerUid)
+        && data.created_at is timestamp
+        && data.updated_at is timestamp;
+    }
+
+    // --- Phase 6 PROOFLOOP Validation Blueprints ---
+    function isValidProofLoopStageCheck(m) {
+      return m is map
+        && m.keys().hasAll([
+          'status', 'summary', 'details', 'checked_controls',
+          'failed_controls', 'incomplete_controls'
+        ])
+        && m.keys().hasOnly([
+          'status', 'summary', 'details', 'checked_controls',
+          'failed_controls', 'incomplete_controls'
+        ])
+        && m.status in ['PASS', 'FAIL', 'NOT_APPLICABLE', 'NOT_VERIFIED', 'ERROR']
+        && isStrLen(m.summary, 1, 500)
+        && m.details is map
+        && isValidBoundedIdList50(m.checked_controls, 1, 64)
+        && isValidBoundedIdList50(m.failed_controls, 1, 64)
+        && isValidBoundedIdList50(m.incomplete_controls, 1, 64);
+    }
+
+    function isValidProofLoopEvidenceRefs(refs) {
+      return refs is map
+        && refs.keys().hasAll([
+          'access_request_id', 'audit_record_id', 'audit_sha256',
+          'data_event_id', 'ingest_export_id', 'threat_event_ids',
+          'incident_ids', 'containment_action_ids', 'policy_id',
+          'permission_id', 'delegation_id'
+        ])
+        && refs.keys().hasOnly([
+          'access_request_id', 'audit_record_id', 'audit_sha256',
+          'data_event_id', 'ingest_export_id', 'threat_event_ids',
+          'incident_ids', 'containment_action_ids', 'policy_id',
+          'permission_id', 'delegation_id'
+        ])
+        && (refs.access_request_id == null || isStrLen(refs.access_request_id, 1, 80))
+        && (refs.audit_record_id == null || isStrLen(refs.audit_record_id, 1, 64))
+        && (refs.audit_sha256 == null || isStrLen(refs.audit_sha256, 64, 64))
+        && (refs.data_event_id == null || isStrLen(refs.data_event_id, 1, 64))
+        && (refs.ingest_export_id == null || isStrLen(refs.ingest_export_id, 1, 64))
+        && isValidBoundedIdList50(refs.threat_event_ids, 1, 64)
+        && isValidBoundedIdList50(refs.incident_ids, 1, 64)
+        && isValidBoundedIdList50(refs.containment_action_ids, 1, 64)
+        && (refs.policy_id == null || isStrLen(refs.policy_id, 1, 64))
+        && (refs.permission_id == null || isStrLen(refs.permission_id, 1, 64))
+        && (refs.delegation_id == null || isStrLen(refs.delegation_id, 1, 64));
+    }
+
+    function isValidProofLoopVerification(data) {
+      return data.keys().hasAll([
+          'verification_id', 'request_id', 'agent_id', 'resource_id', 'action',
+          'original_gateway_decision', 'verification_status', 'verification_timestamp',
+          'identity_verification', 'credential_verification', 'authorization_verification',
+          'data_security_verification', 'threat_verification', 'decision_consistency',
+          'audit_integrity_verification', 'failed_checks', 'incomplete_checks',
+          'evidence_references', 'evidence_digest', 'previous_evidence_digest',
+          'verification_engine_version', 'is_demo_data', 'source_channel',
+          'ownerUid', 'created_at'
+        ])
+        && data.keys().hasOnly([
+          'verification_id', 'request_id', 'agent_id', 'resource_id', 'action',
+          'original_gateway_decision', 'verification_status', 'verification_timestamp',
+          'identity_verification', 'credential_verification', 'authorization_verification',
+          'data_security_verification', 'threat_verification', 'decision_consistency',
+          'audit_integrity_verification', 'failed_checks', 'incomplete_checks',
+          'evidence_references', 'evidence_digest', 'previous_evidence_digest',
+          'verification_engine_version', 'is_demo_data', 'source_channel',
+          'ownerUid', 'created_at'
+        ])
+        && isValidId(data.verification_id)
+        && data.verification_id.size() >= 3 && data.verification_id.size() <= 64
+        && isStrLen(data.request_id, 1, 80)
+        && isStrLen(data.agent_id, 1, 64)
+        && isStrLen(data.resource_id, 1, 80)
+        && isStrLen(data.action, 1, 32)
+        && data.original_gateway_decision in ['ALLOW', 'DENY']
+        && data.verification_status in ['VERIFIED', 'VERIFICATION_FAILED', 'VERIFICATION_INCOMPLETE', 'INTEGRITY_ERROR']
+        && isStrLen(data.verification_timestamp, 8, 64)
+        && isValidProofLoopStageCheck(data.identity_verification)
+        && isValidProofLoopStageCheck(data.credential_verification)
+        && isValidProofLoopStageCheck(data.authorization_verification)
+        && isValidProofLoopStageCheck(data.data_security_verification)
+        && isValidProofLoopStageCheck(data.threat_verification)
+        && isValidProofLoopStageCheck(data.decision_consistency)
+        && isValidProofLoopStageCheck(data.audit_integrity_verification)
+        && isValidBoundedIdList50(data.failed_checks, 1, 64)
+        && isValidBoundedIdList50(data.incomplete_checks, 1, 64)
+        && isValidProofLoopEvidenceRefs(data.evidence_references)
+        && isStrLen(data.evidence_digest, 64, 64)
+        && isStrLen(data.previous_evidence_digest, 64, 64)
+        && isStrLen(data.verification_engine_version, 3, 32)
+        && data.is_demo_data is bool
+        && data.source_channel in ['GATEWAY', 'SECURE_INGEST', 'MANUAL_VERIFICATION']
+        && isValidId(data.ownerUid)
+        && data.created_at is timestamp;
+    }
+
+    function isValidProofLoopIntegrityIncident(data) {
+      return data.keys().hasAll([
+          'incident_id', 'detected_at', 'failure_type', 'verification_id',
+          'request_id', 'expected_digest', 'actual_digest', 'detail',
+          'severity', 'chain_position', 'ownerUid', 'created_at'
+        ])
+        && data.keys().hasOnly([
+          'incident_id', 'detected_at', 'failure_type', 'verification_id',
+          'request_id', 'expected_digest', 'actual_digest', 'detail',
+          'severity', 'chain_position', 'ownerUid', 'created_at'
+        ])
+        && isValidId(data.incident_id)
+        && data.incident_id.size() >= 3 && data.incident_id.size() <= 64
+        && isStrLen(data.detected_at, 8, 64)
+        && data.failure_type in ['MODIFIED_RECORD', 'BROKEN_LINK', 'MISSING_RECORD', 'DUPLICATE_ID', 'AUDIT_CHAIN_BROKEN']
+        && (data.verification_id == null || isStrLen(data.verification_id, 1, 64))
+        && (data.request_id == null || isStrLen(data.request_id, 1, 80))
+        && (data.expected_digest == null || isStrLen(data.expected_digest, 64, 64))
+        && (data.actual_digest == null || isStrLen(data.actual_digest, 64, 64))
+        && isStrLen(data.detail, 2, 500)
+        && data.severity in ['CRITICAL', 'HIGH']
+        && (data.chain_position == null || (data.chain_position is int && data.chain_position >= 0))
+        && isValidId(data.ownerUid)
+        && data.created_at is timestamp;
+    }
+
+    function isValidOracleEvidence(data) {
+      return data.keys().hasAll([
+          'evidence_id', 'evidence_type', 'source_module', 'source_record_id',
+          'request_id', 'agent_id', 'resource_id', 'event_timestamp',
+          'recorded_timestamp', 'evidence_status', 'provenance_category',
+          'provenance_reference', 'source_digest', 'evidence_digest',
+          'previous_evidence_digest', 'integrity_status', 'persistence_scope',
+          'retention_classification', 'decision', 'severity',
+          'proofloop_verification_id', 'proofloop_status', 'audit_record_id',
+          'incident_id', 'summary', 'metadata', 'is_synthetic_demo',
+          'ownerUid', 'created_at'
+        ])
+        && data.keys().hasOnly([
+          'evidence_id', 'evidence_type', 'source_module', 'source_record_id',
+          'request_id', 'agent_id', 'resource_id', 'event_timestamp',
+          'recorded_timestamp', 'evidence_status', 'provenance_category',
+          'provenance_reference', 'source_digest', 'evidence_digest',
+          'previous_evidence_digest', 'integrity_status', 'persistence_scope',
+          'retention_classification', 'decision', 'severity',
+          'proofloop_verification_id', 'proofloop_status', 'audit_record_id',
+          'incident_id', 'summary', 'metadata', 'is_synthetic_demo',
+          'ownerUid', 'created_at'
+        ])
+        && isValidId(data.evidence_id)
+        && data.evidence_id.size() >= 3 && data.evidence_id.size() <= 64
+        && data.evidence_type in [
+          'IDENTITY_EVIDENCE', 'CREDENTIAL_EVIDENCE', 'AUTHORIZATION_EVIDENCE',
+          'ACCESS_DECISION', 'DATA_MOVEMENT_EVIDENCE', 'EXPORT_EVIDENCE',
+          'THREAT_SIGNAL', 'SECURITY_INCIDENT', 'CONTAINMENT_ACTION',
+          'VERIFICATION_RECORD', 'AUDIT_RECORD', 'INTEGRITY_INCIDENT',
+          'EVIDENCE_EXPORT_RECORD'
+        ]
+        && data.source_module in [
+          'SECURITY_GATEWAY', 'DELEGATE_ZERO', 'DATASHADOW',
+          'SECURE_DATA_RECEIVER', 'PHANTOMNET', 'PROOFLOOP', 'ORACLE_ZERO'
+        ]
+        && isStrLen(data.source_record_id, 2, 80)
+        && (data.request_id == null || isStrLen(data.request_id, 1, 80))
+        && (data.agent_id == null || isStrLen(data.agent_id, 1, 64))
+        && (data.resource_id == null || isStrLen(data.resource_id, 1, 80))
+        && isStrLen(data.event_timestamp, 8, 64)
+        && isStrLen(data.recorded_timestamp, 8, 64)
+        && data.evidence_status in ['INDEXED', 'VERIFIED', 'FLAGGED', 'INCOMPLETE', 'CORRUPTED']
+        && data.provenance_category in [
+          'ORIGINAL_SOURCE_EVIDENCE', 'LIVE_BACKEND_EVIDENCE', 'OPERATOR_IMPORTED_EVIDENCE',
+          'CORRELATED_EVIDENCE', 'DERIVED_EVIDENCE', 'SYNTHETIC_DEMO_EVIDENCE', 'UNVERIFIED_EVIDENCE'
+        ]
+        && isStrLen(data.provenance_reference, 2, 160)
+        && (data.source_digest == null || isStrLen(data.source_digest, 64, 64))
+        && isStrLen(data.evidence_digest, 64, 64)
+        && isStrLen(data.previous_evidence_digest, 64, 64)
+        && data.integrity_status in ['INTACT', 'TAMPERED', 'BROKEN_CHAIN', 'MISSING_EVIDENCE', 'INCOMPLETE', 'NOT_VERIFIED']
+        && data.persistence_scope in ['PROCESS_LOCAL_RAM', 'OPERATOR_FIRESTORE_REST']
+        && data.retention_classification in ['STANDARD_AUDIT', 'REGULATED_SECURITY', 'FORENSIC_CRITICAL', 'DEMO_EPHEMERAL']
+        && (data.decision == null || data.decision in ['ALLOW', 'DENY'])
+        && data.severity in ['INFO', 'LOW', 'MEDIUM', 'HIGH', 'CRITICAL']
+        && (data.proofloop_verification_id == null || isStrLen(data.proofloop_verification_id, 1, 64))
+        && (data.proofloop_status == null || data.proofloop_status in ['VERIFIED', 'VERIFICATION_FAILED', 'VERIFICATION_INCOMPLETE', 'INTEGRITY_ERROR'])
+        && (data.audit_record_id == null || isStrLen(data.audit_record_id, 1, 64))
+        && (data.incident_id == null || isStrLen(data.incident_id, 1, 64))
+        && isStrLen(data.summary, 2, 500)
+        && data.metadata is map && data.metadata.size() <= 30
+        && data.is_synthetic_demo is bool
+        && isValidId(data.ownerUid)
+        && data.created_at is timestamp;
+    }
+
+    function isValidOracleLedgerEntry(data) {
+      return data.keys().hasAll([
+          'ledger_entry_id', 'sequence_number', 'evidence_id', 'event_type',
+          'source_module', 'event_timestamp', 'recorded_timestamp',
+          'actor_reference', 'request_reference', 'evidence_digest',
+          'previous_ledger_hash', 'current_ledger_hash', 'ledger_version',
+          'persistence_scope', 'is_synthetic_demo', 'ownerUid', 'created_at'
+        ])
+        && data.keys().hasOnly([
+          'ledger_entry_id', 'sequence_number', 'evidence_id', 'event_type',
+          'source_module', 'event_timestamp', 'recorded_timestamp',
+          'actor_reference', 'request_reference', 'evidence_digest',
+          'previous_ledger_hash', 'current_ledger_hash', 'ledger_version',
+          'persistence_scope', 'is_synthetic_demo', 'ownerUid', 'created_at'
+        ])
+        && isValidId(data.ledger_entry_id)
+        && data.ledger_entry_id.size() >= 3 && data.ledger_entry_id.size() <= 64
+        && data.sequence_number is int && data.sequence_number >= 1
+        && isValidId(data.evidence_id)
+        && isStrLen(data.event_type, 2, 120)
+        && data.source_module in [
+          'SECURITY_GATEWAY', 'DELEGATE_ZERO', 'DATASHADOW',
+          'SECURE_DATA_RECEIVER', 'PHANTOMNET', 'PROOFLOOP', 'ORACLE_ZERO'
+        ]
+        && isStrLen(data.event_timestamp, 8, 64)
+        && isStrLen(data.recorded_timestamp, 8, 64)
+        && isStrLen(data.actor_reference, 1, 128)
+        && (data.request_reference == null || isStrLen(data.request_reference, 1, 80))
+        && isStrLen(data.evidence_digest, 64, 64)
+        && isStrLen(data.previous_ledger_hash, 64, 64)
+        && isStrLen(data.current_ledger_hash, 64, 64)
+        && isStrLen(data.ledger_version, 3, 40)
+        && data.persistence_scope in ['PROCESS_LOCAL_RAM', 'OPERATOR_FIRESTORE_REST']
+        && data.is_synthetic_demo is bool
+        && isValidId(data.ownerUid)
+        && data.created_at is timestamp;
+    }
+
+    function isValidOracleIntegrityIncident(data) {
+      return data.keys().hasAll([
+          'incident_id', 'detected_at', 'failure_type', 'severity',
+          'evidence_id', 'ledger_entry_id', 'sequence_number',
+          'expected_hash', 'actual_hash', 'detail', 'persistence_scope',
+          'ownerUid', 'created_at'
+        ])
+        && data.keys().hasOnly([
+          'incident_id', 'detected_at', 'failure_type', 'severity',
+          'evidence_id', 'ledger_entry_id', 'sequence_number',
+          'expected_hash', 'actual_hash', 'detail', 'persistence_scope',
+          'ownerUid', 'created_at'
+        ])
+        && isValidId(data.incident_id)
+        && data.incident_id.size() >= 3 && data.incident_id.size() <= 64
+        && isStrLen(data.detected_at, 8, 64)
+        && data.failure_type in [
+          'TAMPERED_EVIDENCE', 'MODIFIED_LEDGER_ENTRY', 'BROKEN_LEDGER_LINK',
+          'MISSING_SEQUENCE', 'DUPLICATE_LEDGER_ENTRY', 'MISSING_SOURCE_EVIDENCE',
+          'PROVENANCE_MISMATCH', 'DOWNSTREAM_CHAIN_BROKEN'
+        ]
+        && data.severity in ['CRITICAL', 'HIGH']
+        && (data.evidence_id == null || isStrLen(data.evidence_id, 1, 64))
+        && (data.ledger_entry_id == null || isStrLen(data.ledger_entry_id, 1, 64))
+        && (data.sequence_number == null || (data.sequence_number is int && data.sequence_number >= 0))
+        && (data.expected_hash == null || isStrLen(data.expected_hash, 64, 64))
+        && (data.actual_hash == null || isStrLen(data.actual_hash, 64, 64))
+        && isStrLen(data.detail, 2, 500)
+        && data.persistence_scope in ['PROCESS_LOCAL_RAM', 'OPERATOR_FIRESTORE_REST']
+        && isValidId(data.ownerUid)
+        && data.created_at is timestamp;
+    }
+
+    function isValidOracleInvestigation(data) {
+      return data.keys().hasAll([
+          'investigation_id', 'title', 'created_by', 'matched_evidence_ids',
+          'matched_request_ids', 'matched_agent_ids',
+          'contains_synthetic_demo_data', 'persistence_scope', 'notes',
+          'ownerUid', 'created_at'
+        ])
+        && data.keys().hasOnly([
+          'investigation_id', 'title', 'created_by', 'matched_evidence_ids',
+          'matched_request_ids', 'matched_agent_ids',
+          'contains_synthetic_demo_data', 'persistence_scope', 'notes',
+          'ownerUid', 'created_at'
+        ])
+        && isValidId(data.investigation_id)
+        && data.investigation_id.size() >= 3 && data.investigation_id.size() <= 64
+        && isStrLen(data.title, 3, 160)
+        && isStrLen(data.created_by, 1, 128)
+        && isValidBoundedIdList50(data.matched_evidence_ids, 1, 64)
+        && isValidBoundedIdList50(data.matched_request_ids, 1, 80)
+        && isValidBoundedIdList50(data.matched_agent_ids, 1, 64)
+        && data.contains_synthetic_demo_data is bool
+        && data.persistence_scope in ['PROCESS_LOCAL_RAM', 'OPERATOR_FIRESTORE_REST']
+        && isStrLen(data.notes, 0, 500)
+        && isValidId(data.ownerUid)
+        && data.created_at is timestamp;
+    }
+
+    function isValidOracleExport(data) {
+      return data.keys().hasAll([
+          'export_id', 'report_id', 'investigation_id', 'format',
+          'generated_at', 'generated_by', 'evidence_count', 'evidence_ids',
+          'chain_integrity_status', 'export_digest', 'audit_record_id',
+          'oracle_evidence_id', 'contains_synthetic_demo_data',
+          'persistence_scope', 'ownerUid', 'created_at'
+        ])
+        && data.keys().hasOnly([
+          'export_id', 'report_id', 'investigation_id', 'format',
+          'generated_at', 'generated_by', 'evidence_count', 'evidence_ids',
+          'chain_integrity_status', 'export_digest', 'audit_record_id',
+          'oracle_evidence_id', 'contains_synthetic_demo_data',
+          'persistence_scope', 'ownerUid', 'created_at'
+        ])
+        && isValidId(data.export_id)
+        && data.export_id.size() >= 3 && data.export_id.size() <= 64
+        && isValidId(data.report_id)
+        && (data.investigation_id == null || isStrLen(data.investigation_id, 1, 64))
+        && data.format in ['JSON', 'CSV']
+        && isStrLen(data.generated_at, 8, 64)
+        && isStrLen(data.generated_by, 1, 128)
+        && data.evidence_count is int && data.evidence_count >= 0
+        && isValidBoundedIdList50(data.evidence_ids, 1, 64)
+        && data.chain_integrity_status in ['INTACT', 'TAMPERED', 'BROKEN_CHAIN', 'MISSING_EVIDENCE', 'INCOMPLETE', 'NOT_VERIFIED']
+        && isStrLen(data.export_digest, 64, 64)
+        && isStrLen(data.audit_record_id, 2, 64)
+        && (data.oracle_evidence_id == null || isStrLen(data.oracle_evidence_id, 1, 64))
+        && data.contains_synthetic_demo_data is bool
+        && data.persistence_scope in ['PROCESS_LOCAL_RAM', 'OPERATOR_FIRESTORE_REST']
+        && isValidId(data.ownerUid)
+        && data.created_at is timestamp;
+    }
+
+    function isValidRecoverySnapshot(data) {
+      return data.keys().hasAll([
+          'snapshot_id', 'schema_version', 'created_by', 'source_runtime_version',
+          'manifest', 'record_counts', 'snapshot_digest', 'previous_snapshot_id',
+          'recovery_status', 'persistence_scope', 'ownerUid', 'created_at'
+        ])
+        && data.keys().hasOnly([
+          'snapshot_id', 'schema_version', 'created_by', 'source_runtime_version',
+          'manifest', 'record_counts', 'snapshot_digest', 'previous_snapshot_id',
+          'recovery_status', 'persistence_scope', 'ownerUid', 'created_at'
+        ])
+        && isValidId(data.snapshot_id)
+        && data.snapshot_id.size() >= 3 && data.snapshot_id.size() <= 64
+        && data.schema_version == 'trustfabric.recovery.v2'
+        && isStrLen(data.created_by, 1, 128)
+        && isStrLen(data.source_runtime_version, 2, 64)
+        && isValidBoundedIdList50(data.manifest, 1, 64)
+        && data.record_counts is map && data.record_counts.size() <= 40
+        && isStrLen(data.snapshot_digest, 64, 64)
+        && (data.previous_snapshot_id == null || isValidId(data.previous_snapshot_id))
+        && data.recovery_status in ['READY', 'VERIFIED', 'APPLIED', 'REJECTED']
+        && data.persistence_scope in ['PROCESS_LOCAL_RAM', 'OPERATOR_FIRESTORE_REST']
+        && isValidId(data.ownerUid)
+        && data.created_at is timestamp;
+    }
+
+    function isValidAgentMemory(data) {
+      return data.keys().hasAll([
+          'memory_id', 'owner_agent_id', 'category', 'scope', 'source_type',
+          'source_ref', 'source_provenance', 'classification', 'sensitivity',
+          'namespace', 'title', 'summary', 'content', 'sanitized_preview',
+          'status', 'current_version', 'content_digest', 'version_chain_head_digest',
+          'trust_score', 'tenant_id', 'owner_actor_key', 'ownerUid',
+          'task_id', 'correlation_id', 'memory_trust_mode', 'created_by',
+          'created_at', 'updated_at', 'expires_at', 'proofloop_digest'
+        ])
+        && data.keys().hasOnly([
+          'memory_id', 'owner_agent_id', 'category', 'scope', 'source_type',
+          'source_ref', 'source_provenance', 'classification', 'sensitivity',
+          'namespace', 'title', 'summary', 'content', 'sanitized_preview',
+          'status', 'current_version', 'content_digest', 'version_chain_head_digest',
+          'trust_score', 'tenant_id', 'owner_actor_key', 'ownerUid',
+          'task_id', 'correlation_id', 'memory_trust_mode', 'created_by',
+          'created_at', 'updated_at', 'expires_at', 'proofloop_digest'
+        ])
+        && isValidId(data.memory_id)
+        && data.memory_id.size() >= 2 && data.memory_id.size() <= 128
+        && isValidId(data.owner_agent_id)
+        && data.owner_agent_id.size() >= 2 && data.owner_agent_id.size() <= 64
+        && data.category in ['WORKING', 'EPISODIC', 'SEMANTIC', 'PROCEDURAL']
+        && data.scope in ['AGENT_PRIVATE', 'DELEGATED_SHARED', 'SESSION_EPHEMERAL', 'SHARED_PUBLIC']
+        && data.source_type in ['USER_INPUT', 'AGENT_OBSERVATION', 'RAG_DERIVED', 'SYSTEM_POLICY', 'EXTERNAL_TOOL', 'SYNTHETIC_DEMO']
+        && isStrLen(data.source_ref, 2, 240)
+        && isStrLen(data.source_provenance, 2, 240)
+        && data.classification in ['PUBLIC', 'INTERNAL', 'CONFIDENTIAL']
+        && data.sensitivity in ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL']
+        && isStrLen(data.namespace, 2, 80)
+        && isStrLen(data.title, 2, 160)
+        && isStrLen(data.summary, 0, 360)
+        && isStrLen(data.content, 2, 8000)
+        && isStrLen(data.sanitized_preview, 0, 400)
+        && data.status in ['ACTIVE', 'EXPIRED', 'REVOKED', 'POISONED_QUARANTINED', 'TAMPER_DETECTED']
+        && data.current_version is int && data.current_version >= 1 && data.current_version <= 1000
+        && isStrLen(data.content_digest, 64, 64)
+        && isStrLen(data.version_chain_head_digest, 64, 64)
+        && data.trust_score is int && data.trust_score >= 0 && data.trust_score <= 100
+        && isStrLen(data.tenant_id, 2, 64) && data.tenant_id.matches('^[a-zA-Z0-9._-]+$')
+        && isStrLen(data.owner_actor_key, 2, 128)
+        && isValidId(data.ownerUid)
+        && isStrLen(data.task_id, 0, 80)
+        && isStrLen(data.correlation_id, 0, 96)
+        && data.memory_trust_mode == 'NON_AUTHORITATIVE_CONTEXT_ONLY'
+        && isStrLen(data.created_by, 1, 128)
+        && data.created_at is timestamp
+        && data.updated_at is timestamp
+        && isStrLen(data.expires_at, 0, 64)
+        && isStrLen(data.proofloop_digest, 64, 64);
+    }
+
+    function isValidRagDocument(data) {
+      return data.keys().hasAll([
+          'doc_id', 'logical_doc_key', 'title', 'source_origin', 'owner_agent_id',
+          'tenant_id', 'classification', 'permitted_roles', 'permitted_agent_ids',
+          'version', 'content_digest', 'trust_status', 'revoked', 'outdated',
+          'deleted', 'ownerUid', 'created_at', 'updated_at'
+        ])
+        && data.keys().hasOnly([
+          'doc_id', 'logical_doc_key', 'title', 'source_origin', 'owner_agent_id',
+          'tenant_id', 'classification', 'permitted_roles', 'permitted_agent_ids',
+          'version', 'content_digest', 'trust_status', 'revoked', 'outdated',
+          'deleted', 'ownerUid', 'created_at', 'updated_at'
+        ])
+        && isValidId(data.doc_id)
+        && data.doc_id.size() >= 2 && data.doc_id.size() <= 128
+        && isValidId(data.logical_doc_key)
+        && data.logical_doc_key.size() >= 2 && data.logical_doc_key.size() <= 96
+        && isStrLen(data.title, 2, 160)
+        && isStrLen(data.source_origin, 2, 200)
+        && isValidId(data.owner_agent_id)
+        && data.owner_agent_id.size() >= 2 && data.owner_agent_id.size() <= 64
+        && isStrLen(data.tenant_id, 2, 64) && data.tenant_id.matches('^[a-zA-Z0-9._-]+$')
+        && data.classification in ['PUBLIC', 'INTERNAL', 'CONFIDENTIAL']
+        && data.permitted_roles is list && data.permitted_roles.size() <= 12
+        && (data.permitted_roles.size() == 0 || isStrLen(data.permitted_roles[0], 2, 40))
+        && isValidBoundedIdList50(data.permitted_agent_ids, 2, 64)
+        && data.permitted_agent_ids.size() <= 12
+        && data.version is int && data.version >= 1 && data.version <= 1000
+        && isStrLen(data.content_digest, 64, 64)
+        && data.trust_status in ['TRUSTED', 'QUARANTINED', 'STALE', 'REVOKED']
+        && data.revoked is bool
+        && data.outdated is bool
+        && data.deleted is bool
+        && isValidId(data.ownerUid)
+        && data.created_at is timestamp
+        && data.updated_at is timestamp;
+    }
+
+    // --- Collection Rules ---
+
+    // 1. Users (PII Isolation & Anti-Privilege-Escalation; SUPER_ADMIN-only canonical role assignment)
+    match /users/{userId} {
+      allow get: if isSignedIn() && isEmailVerified() && isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isSuperAdminClaim();
+      allow create: if isSignedIn() && isEmailVerified()
+        && isValidId(userId)
+        && isValidUser(incoming())
+        && incoming().uid == userId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          (
+            isOwner(userId)
+            && incoming().role in ['VIEWER', 'user']
+          ) ||
+          (
+            isSuperAdmin()
+            && request.auth.uid != userId
+            && incoming().role in ['SUPER_ADMIN', 'SECURITY_ADMIN', 'SECURITY_ANALYST', 'AUDITOR', 'VIEWER']
+          )
+        );
+      allow update: if isSignedIn() && isEmailVerified()
+        && isValidId(userId)
+        && isValidUser(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (isSuperAdmin() && request.auth.uid != userId && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'role', 'updatedAt']) && incoming().role in ['SUPER_ADMIN', 'SECURITY_ADMIN', 'SECURITY_ANALYST', 'AUDITOR', 'VIEWER']) ||
+          (isOwner(userId) && incoming().role == existing().role && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'updatedAt']))
+        );
+      allow delete: if isSignedIn() && isEmailVerified() && isValidId(userId) && isSuperAdmin() && request.auth.uid != userId;
+    }
+
+    // 2. Credentials (Strictly Server-Only — Zero Browser Access)
+    match /credentials/{credentialId} {
+      allow read, write: if false;
+    }
+
+    // 3. Agents (Admin-governed writes, owner/admin reads)
+    match /agents/{agentId} {
+      allow get: if isSignedIn() && isEmailVerified() && isValidId(agentId) && (existing().ownerUid == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && isEmailVerified() && (existing().ownerUid == request.auth.uid || isSuperAdminClaim());
+      allow create: if isSignedIn() && isEmailVerified()
+        && isValidId(agentId)
+        && isValidAgent(incoming())
+        && incoming().id == agentId
+        && incoming().ownerUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin();
+      allow update: if isSignedIn() && isEmailVerified()
+        && isValidId(agentId)
+        && isValidAgent(incoming())
+        && incoming().id == existing().id
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'role', 'description', 'status', 'trust_score',
+          'anomaly_drift', 'delegator', 'delegation_depth', 'updatedAt'
+        ])
+        && isAdmin();
+      allow delete: if isSignedIn() && isEmailVerified() && isValidId(agentId) && isAdmin();
+    }
+
+    // 4. Protected Resources (Admin-governed writes, owner/admin reads)
+    match /resources/{resourceId} {
+      allow get: if isSignedIn() && isEmailVerified() && isValidId(resourceId) && (existing().ownerUid == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && isEmailVerified() && (existing().ownerUid == request.auth.uid || isSuperAdminClaim());
+      allow create: if isSignedIn() && isEmailVerified()
+        && isValidId(resourceId)
+        && isValidResource(incoming())
+        && incoming().id == resourceId
+        && incoming().ownerUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin();
+      allow update: if isSignedIn() && isEmailVerified()
+        && isValidId(resourceId)
+        && isValidResource(incoming())
+        && incoming().id == existing().id
+        && incoming().code == existing().code
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'classification', 'owner_team', 'restrictions', 'is_active', 'updatedAt'
+        ])
+        && isAdmin();
+      allow delete: if isSignedIn() && isEmailVerified() && isValidId(resourceId) && isAdmin();
+    }
+
+    // 5. Permissions (Master Gate checks agent exists; Admin writes only)
+    match /permissions/{permissionId} {
+      allow get: if isSignedIn() && isEmailVerified() && isValidId(permissionId) && (existing().ownerUid == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && isEmailVerified() && (existing().ownerUid == request.auth.uid || isSuperAdminClaim());
+      allow create: if isSignedIn() && isEmailVerified()
+        && isValidId(permissionId)
+        && isValidPermission(incoming())
+        && incoming().id == permissionId
+        && incoming().ownerUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin()
+        && exists(/databases/$(database)/documents/agents/$(incoming().agent_id));
+      allow update: if isSignedIn() && isEmailVerified()
+        && isValidId(permissionId)
+        && isValidPermission(incoming())
+        && incoming().id == existing().id
+        && incoming().agent_id == existing().agent_id
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && existing().status == 'ACTIVE'
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+        && isAdmin();
+      allow delete: if isSignedIn() && isEmailVerified() && isValidId(permissionId) && isAdmin();
+    }
+
+    // 6. Delegations (Master Gate checks parent and child agents exist; Admin writes only)
+    match /delegations/{delegationId} {
+      allow get: if isSignedIn() && isEmailVerified() && isValidId(delegationId) && (existing().ownerUid == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && isEmailVerified() && (existing().ownerUid == request.auth.uid || isSuperAdminClaim());
+      allow create: if isSignedIn() && isEmailVerified()
+        && isValidId(delegationId)
+        && isValidDelegation(incoming())
+        && incoming().id == delegationId
+        && incoming().ownerUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin()
+        && exists(/databases/$(database)/documents/agents/$(incoming().parent_agent_id))
+        && exists(/databases/$(database)/documents/agents/$(incoming().child_agent_id));
+      allow update: if isSignedIn() && isEmailVerified()
+        && isValidId(delegationId)
+        && isValidDelegation(incoming())
+        && incoming().id == existing().id
+        && incoming().parent_agent_id == existing().parent_agent_id
+        && incoming().child_agent_id == existing().child_agent_id
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && existing().is_active == true
+        && incoming().diff(existing()).affectedKeys().hasOnly(['is_active', 'updatedAt'])
+        && isAdmin();
+      allow delete: if isSignedIn() && isEmailVerified() && isValidId(delegationId) && isAdmin();
+    }
+
+    // 7. Policies (Admin writes only)
+    match /policies/{policyId} {
+      allow get: if isSignedIn() && isEmailVerified() && isValidId(policyId) && (existing().ownerUid == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && isEmailVerified() && (existing().ownerUid == request.auth.uid || isSuperAdminClaim());
+      allow create: if isSignedIn() && isEmailVerified()
+        && isValidId(policyId)
+        && isValidPolicy(incoming())
+        && incoming().id == policyId
+        && incoming().ownerUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin();
+      allow update: if isSignedIn() && isEmailVerified()
+        && isValidId(policyId)
+        && isValidPolicy(incoming())
+        && incoming().id == existing().id
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'enabled', 'priority', 'effect', 'description', 'hit_count_24h', 'updatedAt'
+        ])
+        && isAdmin();
+      allow delete: if isSignedIn() && isEmailVerified() && isValidId(policyId) && isAdmin();
+    }
+
+    // 8. Access Requests (Append-only immutable telemetry; admin/trusted-operator create only)
+    match /access_requests/{requestId} {
+      allow get: if isSignedIn() && isEmailVerified() && isValidId(requestId) && (existing().ownerUid == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && isEmailVerified() && (existing().ownerUid == request.auth.uid || isSuperAdminClaim());
+      allow create: if isSignedIn() && isEmailVerified()
+        && isValidId(requestId)
+        && isValidAccessRequest(incoming())
+        && incoming().request_id == requestId
+        && incoming().ownerUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && isAdmin();
+      allow update, delete: if false;
+    }
+
+    // 9. Security Events (Append-only immutable ledger; admin/trusted-operator create only)
+    match /security_events/{eventId} {
+      allow get: if isSignedIn() && isEmailVerified() && isValidId(eventId) && (existing().ownerUid == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && isEmailVerified() && (existing().ownerUid == request.auth.uid || isSuperAdminClaim());
+      allow create: if isSignedIn() && isEmailVerified()
+        && isValidId(eventId)
+        && isValidSecurityEvent(incoming())
+        && incoming().id == eventId
+        && incoming().ownerUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && isAdmin();
+      allow update, delete: if false;
+    }
+
+    // 10. Threat Incidents (Legacy; strictly admin-governed & non-deletable immutable evidence)
+    match /threat_incidents/{incidentId} {
+      allow get: if isSignedIn() && isEmailVerified() && isValidId(incidentId) && (existing().ownerUid == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && isEmailVerified() && (existing().ownerUid == request.auth.uid || isSuperAdminClaim());
+      allow create: if isSignedIn() && isEmailVerified()
+        && isValidId(incidentId)
+        && isValidThreatIncident(incoming())
+        && incoming().id == incidentId
+        && incoming().ownerUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin();
+      allow update: if isSignedIn() && isEmailVerified()
+        && isValidId(incidentId)
+        && isValidThreatIncident(incoming())
+        && incoming().id == existing().id
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['contained', 'severity', 'vector_summary', 'updatedAt'])
+        && isAdmin();
+      allow delete: if false;
+    }
+
+    // 11. DataShadow Data Events (Append-only immutable ledger; admin/trusted-operator create only)
+    match /data_events/{eventId} {
+      allow get: if isSignedIn() && isEmailVerified() && isValidId(eventId) && (existing().ownerUid == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && isEmailVerified() && (existing().ownerUid == request.auth.uid || isSuperAdminClaim());
+      allow create: if isSignedIn() && isEmailVerified()
+        && isValidId(eventId)
+        && isValidDataEvent(incoming())
+        && incoming().id == eventId
+        && incoming().ownerUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && isAdmin();
+      allow update, delete: if false;
+    }
+
+    // 12. Audit Records (Append-only immutable SHA-256 chain; admin/trusted-operator create only)
+    match /audit_records/{recordId} {
+      allow get: if isSignedIn() && isEmailVerified() && isValidId(recordId) && (existing().ownerUid == request.auth.uid || isReadOnlyAuditorOrAdmin());
+      allow list: if isSignedIn() && isEmailVerified() && (existing().ownerUid == request.auth.uid || isSuperAdminClaim());
+      allow create: if isSignedIn() && isEmailVerified()
+        && isValidId(recordId)
+        && isValidAuditRecord(incoming())
+        && incoming().id == recordId
+        && incoming().ownerUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && isAdmin();
+      allow update, delete: if false;
+    }
+
+    // 13. System Config (Admin-only writes)
+    match /system_config/{configId} {
+      allow get: if isSignedIn() && isEmailVerified() && isValidId(configId) && (existing().ownerUid == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && isEmailVerified() && (existing().ownerUid == request.auth.uid || isSuperAdminClaim());
+      allow create: if isSignedIn() && isEmailVerified()
+        && isValidId(configId)
+        && isValidSystemConfig(incoming())
+        && incoming().id == configId
+        && incoming().ownerUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin();
+      allow update: if isSignedIn() && isEmailVerified()
+        && isValidId(configId)
+        && isValidSystemConfig(incoming())
+        && incoming().id == existing().id
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'ed25519RotationHours', 'maxDelegationDepth',
+          'autoQuarantineOnDecoy', 'strictDlpInspection',
+          'evidenceRetentionDays', 'updatedAt'
+        ])
+        && isAdmin();
+      allow delete: if isSignedIn() && isEmailVerified() && isValidId(configId) && isAdmin();
+    }
+
+    // 14. Startup Connection Probe
+    match /test/{docId} {
+      allow get: if isSignedIn() && isEmailVerified() && isValidId(docId);
+      allow list, write: if false;
+    }
+
+    // 15. Destination Registry (Admin-only writes; server-resolved destinations)
+    match /destinations/{destinationId} {
+      allow get: if isSignedIn() && isEmailVerified() && isValidId(destinationId) && (existing().ownerUid == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && isEmailVerified() && (existing().ownerUid == request.auth.uid || isSuperAdminClaim());
+      allow create: if isSignedIn() && isEmailVerified()
+        && isValidId(destinationId)
+        && isValidDestination(incoming())
+        && incoming().destination_id == destinationId
+        && incoming().ownerUid == request.auth.uid
+        && incoming().created_at == request.time
+        && incoming().updated_at == request.time
+        && isAdmin();
+      allow update: if isSignedIn() && isEmailVerified()
+        && isValidId(destinationId)
+        && isValidDestination(incoming())
+        && incoming().destination_id == existing().destination_id
+        && incoming().endpoint == existing().endpoint
+        && incoming().type == existing().type
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().created_at == existing().created_at
+        && incoming().updated_at == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'status', 'allowed_agent_ids', 'allowed_classifications',
+          'store_payload_explicitly', 'updated_at'
+        ])
+        && isAdmin();
+      allow delete: if isSignedIn() && isEmailVerified() && isValidId(destinationId) && isAdmin();
+    }
+
+    // 16. Ingest Replay-Protection Request IDs (Append-only immutable; admin/trusted-operator create only)
+    match /ingest_requests/{requestId} {
+      allow get: if isSignedIn() && isEmailVerified() && isValidId(requestId) && (existing().ownerUid == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && isEmailVerified() && (existing().ownerUid == request.auth.uid || isSuperAdminClaim());
+      allow create: if isSignedIn() && isEmailVerified()
+        && isValidId(requestId)
+        && isValidIngestRequest(incoming())
+        && incoming().request_id == requestId
+        && incoming().ownerUid == request.auth.uid
+        && incoming().created_at == request.time
+        && isAdmin();
+      allow update, delete: if false;
+    }
+
+    // 17. Ingest Replay-Protection Nonces (Append-only immutable; admin/trusted-operator create only)
+    match /ingest_nonces/{nonceKey} {
+      allow get: if isSignedIn() && isEmailVerified() && isValidId(nonceKey) && (existing().ownerUid == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && isEmailVerified() && (existing().ownerUid == request.auth.uid || isSuperAdminClaim());
+      allow create: if isSignedIn() && isEmailVerified()
+        && isValidId(nonceKey)
+        && isValidIngestNonce(incoming())
+        && incoming().nonce_key == nonceKey
+        && incoming().ownerUid == request.auth.uid
+        && incoming().created_at == request.time
+        && isAdmin();
+      allow update, delete: if false;
+    }
+
+    // 18. Ingest Export Metadata & Rejected Attempts (Append-only, atomic with ingest_requests; admin/trusted-operator create only)
+    match /ingest_exports/{eventId} {
+      allow get: if isSignedIn() && isEmailVerified() && isValidId(eventId) && (existing().ownerUid == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && isEmailVerified() && (existing().ownerUid == request.auth.uid || isSuperAdminClaim());
+      allow create: if isSignedIn() && isEmailVerified()
+        && isValidId(eventId)
+        && isValidIngestExport(incoming())
+        && incoming().event_id == eventId
+        && incoming().ownerUid == request.auth.uid
+        && incoming().created_at == request.time
+        && isAdmin()
+        && existsAfter(/databases/$(database)/documents/ingest_requests/$(incoming().request_id));
+      allow update, delete: if false;
+    }
+
+    // 19. PHANTOMNET Deception Resources (Admin-only writes & reads; never exposed to unauthorized clients)
+    match /phantomnet_decoys/{decoyId} {
+      allow get: if isSignedIn() && isEmailVerified() && isValidId(decoyId) && (existing().ownerUid == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && isEmailVerified() && (existing().ownerUid == request.auth.uid || isSuperAdminClaim());
+      allow create: if isSignedIn() && isEmailVerified()
+        && isValidId(decoyId)
+        && isValidPhantomNetDecoy(incoming())
+        && incoming().decoy_id == decoyId
+        && incoming().ownerUid == request.auth.uid
+        && incoming().created_at == request.time
+        && incoming().updated_at == request.time
+        && isAdmin();
+      allow update: if isSignedIn() && isEmailVerified()
+        && isValidId(decoyId)
+        && isValidPhantomNetDecoy(incoming())
+        && incoming().decoy_id == existing().decoy_id
+        && incoming().resource_code == existing().resource_code
+        && incoming().created_by == existing().created_by
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().created_at == existing().created_at
+        && incoming().updated_at == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'decoy_name', 'decoy_type', 'classification', 'description',
+          'status', 'visibility_scope', 'detection_rule_id', 'updated_at'
+        ])
+        && isAdmin();
+      allow delete: if isSignedIn() && isEmailVerified() && isValidId(decoyId) && isAdmin();
+    }
+
+    // 20. PHANTOMNET Threat Events (Append-only immutable ledger)
+    match /phantomnet_threat_events/{eventId} {
+      allow get: if isSignedIn() && isEmailVerified() && isValidId(eventId) && (existing().ownerUid == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && isEmailVerified() && (existing().ownerUid == request.auth.uid || isSuperAdminClaim());
+      allow create: if isSignedIn() && isEmailVerified()
+        && isValidId(eventId)
+        && isValidPhantomNetThreatEvent(incoming())
+        && incoming().event_id == eventId
+        && incoming().ownerUid == request.auth.uid
+        && incoming().created_at == request.time
+        && isAdmin();
+      allow update, delete: if false;
+    }
+
+    // 21. PHANTOMNET Correlated Incidents (Admin-only writes; non-deletable to preserve evidence)
+    match /phantomnet_incidents/{incidentId} {
+      allow get: if isSignedIn() && isEmailVerified() && isValidId(incidentId) && (existing().ownerUid == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && isEmailVerified() && (existing().ownerUid == request.auth.uid || isSuperAdminClaim());
+      allow create: if isSignedIn() && isEmailVerified()
+        && isValidId(incidentId)
+        && isValidPhantomNetIncident(incoming())
+        && incoming().incident_id == incidentId
+        && incoming().ownerUid == request.auth.uid
+        && incoming().created_at == request.time
+        && incoming().updated_at == request.time
+        && isAdmin();
+      allow update: if isSignedIn() && isEmailVerified()
+        && isValidId(incidentId)
+        && isValidPhantomNetIncident(incoming())
+        && incoming().incident_id == existing().incident_id
+        && incoming().agent_id == existing().agent_id
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().created_at == existing().created_at
+        && incoming().updated_at == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'severity', 'threat_score', 'related_event_ids', 'related_request_ids',
+          'status', 'containment_status', 'assigned_to', 'resolution_notes',
+          'description', 'updated_at'
+        ])
+        && isAdmin();
+      allow delete: if false;
+    }
+
+    // 22. PHANTOMNET Threat Alerts (Admin-only; terminal acknowledgement lock; non-deletable)
+    match /phantomnet_alerts/{alertId} {
+      allow get: if isSignedIn() && isEmailVerified() && isValidId(alertId) && (existing().ownerUid == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && isEmailVerified() && (existing().ownerUid == request.auth.uid || isSuperAdminClaim());
+      allow create: if isSignedIn() && isEmailVerified()
+        && isValidId(alertId)
+        && isValidPhantomNetAlert(incoming())
+        && incoming().alert_id == alertId
+        && incoming().ownerUid == request.auth.uid
+        && incoming().created_at == request.time
+        && incoming().updated_at == request.time
+        && isAdmin();
+      allow update: if isSignedIn() && isEmailVerified()
+        && isValidId(alertId)
+        && isValidPhantomNetAlert(incoming())
+        && incoming().alert_id == existing().alert_id
+        && incoming().incident_id == existing().incident_id
+        && incoming().agent_id == existing().agent_id
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().created_at == existing().created_at
+        && incoming().updated_at == request.time
+        && existing().acknowledged == false
+        && incoming().acknowledged == true
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'acknowledged', 'acknowledged_by', 'updated_at'
+        ])
+        && isAdmin();
+      allow delete: if false;
+    }
+
+    // 23. PHANTOMNET Per-Agent Risk Scores (Admin-only; non-deletable)
+    match /phantomnet_risk_scores/{agentId} {
+      allow get: if isSignedIn() && isEmailVerified() && isValidId(agentId) && (existing().ownerUid == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && isEmailVerified() && (existing().ownerUid == request.auth.uid || isSuperAdminClaim());
+      allow create: if isSignedIn() && isEmailVerified()
+        && isValidId(agentId)
+        && isValidPhantomNetRiskScore(incoming())
+        && incoming().agent_id == agentId
+        && incoming().ownerUid == request.auth.uid
+        && incoming().created_at == request.time
+        && incoming().updated_at == request.time
+        && isAdmin();
+      allow update: if isSignedIn() && isEmailVerified()
+        && isValidId(agentId)
+        && isValidPhantomNetRiskScore(incoming())
+        && incoming().agent_id == existing().agent_id
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().created_at == existing().created_at
+        && incoming().updated_at == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'score', 'severity', 'critical_floor_locked', 'explanation',
+          'window_minutes', 'calculated_at', 'updated_at'
+        ])
+        && isAdmin();
+      allow delete: if false;
+    }
+
+    // 24. PHANTOMNET Containment Actions (Append-only immutable audit ledger)
+    match /phantomnet_containment_actions/{actionId} {
+      allow get: if isSignedIn() && isEmailVerified() && isValidId(actionId) && (existing().ownerUid == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && isEmailVerified() && (existing().ownerUid == request.auth.uid || isSuperAdminClaim());
+      allow create: if isSignedIn() && isEmailVerified()
+        && isValidId(actionId)
+        && isValidPhantomNetContainmentAction(incoming())
+        && incoming().action_id == actionId
+        && incoming().ownerUid == request.auth.uid
+        && incoming().created_at == request.time
+        && isAdmin();
+      allow update, delete: if false;
+    }
+
+    // 25. PHANTOMNET Scoring & Containment Configuration (Admin-only; non-deletable)
+    match /phantomnet_scoring_config/{configId} {
+      allow get: if isSignedIn() && isEmailVerified() && isValidId(configId) && (existing().ownerUid == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && isEmailVerified() && (existing().ownerUid == request.auth.uid || isSuperAdminClaim());
+      allow create: if isSignedIn() && isEmailVerified()
+        && isValidId(configId)
+        && isValidPhantomNetScoringConfig(incoming())
+        && incoming().config_id == configId
+        && incoming().ownerUid == request.auth.uid
+        && incoming().created_at == request.time
+        && incoming().updated_at == request.time
+        && isAdmin();
+      allow update: if isSignedIn() && isEmailVerified()
+        && isValidId(configId)
+        && isValidPhantomNetScoringConfig(incoming())
+        && incoming().config_id == existing().config_id
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().created_at == existing().created_at
+        && incoming().updated_at == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'window_minutes', 'decay_half_life_minutes', 'frequency_threshold_per_minute',
+          'auto_contain_on_decoy', 'auto_contain_on_bypass',
+          'auto_contain_critical_threshold', 'default_containment_duration_minutes',
+          'per_signal_caps', 'weights', 'updated_by', 'updated_at'
+        ])
+        && isAdmin();
+      allow delete: if false;
+    }
+
+    // 26. PROOFLOOP Independent Verification Evidence Records (Append-only immutable; admin/trusted-operator create only)
+    match /proofloop_verifications/{verificationId} {
+      allow get: if isSignedIn() && isEmailVerified() && isValidId(verificationId) && (existing().ownerUid == request.auth.uid || isReadOnlyAuditorOrAdmin());
+      allow list: if isSignedIn() && isEmailVerified() && (existing().ownerUid == request.auth.uid || isSuperAdminClaim());
+      allow create: if isSignedIn() && isEmailVerified()
+        && isValidId(verificationId)
+        && isValidProofLoopVerification(incoming())
+        && incoming().verification_id == verificationId
+        && incoming().ownerUid == request.auth.uid
+        && incoming().created_at == request.time
+        && isAdmin();
+      allow update, delete: if false;
+    }
+
+    // 27. PROOFLOOP Cryptographic Chain Integrity Incidents (Append-only immutable; admin/trusted-operator create only)
+    match /proofloop_integrity_incidents/{incidentId} {
+      allow get: if isSignedIn() && isEmailVerified() && isValidId(incidentId) && (existing().ownerUid == request.auth.uid || isReadOnlyAuditorOrAdmin());
+      allow list: if isSignedIn() && isEmailVerified() && (existing().ownerUid == request.auth.uid || isSuperAdminClaim());
+      allow create: if isSignedIn() && isEmailVerified()
+        && isValidId(incidentId)
+        && isValidProofLoopIntegrityIncident(incoming())
+        && incoming().incident_id == incidentId
+        && incoming().ownerUid == request.auth.uid
+        && incoming().created_at == request.time
+        && isAdmin();
+      allow update, delete: if false;
+    }
+
+    // 28. ORACLE ZERO Centralized Evidence Index (Append-only immutable; admin/trusted-operator create only)
+    match /oracle_evidence/{evidenceId} {
+      allow get: if isSignedIn() && isEmailVerified() && isValidId(evidenceId) && (existing().ownerUid == request.auth.uid || isReadOnlyAuditorOrAdmin());
+      allow list: if isSignedIn() && isEmailVerified() && (existing().ownerUid == request.auth.uid || isSuperAdminClaim());
+      allow create: if isSignedIn() && isEmailVerified()
+        && isValidId(evidenceId)
+        && isValidOracleEvidence(incoming())
+        && incoming().evidence_id == evidenceId
+        && incoming().ownerUid == request.auth.uid
+        && incoming().created_at == request.time
+        && isAdmin();
+      allow update, delete: if false;
+    }
+
+    // 29. ORACLE ZERO Cryptographic Audit Ledger Entries (Append-only immutable; admin/trusted-operator create only)
+    match /oracle_ledger_entries/{entryId} {
+      allow get: if isSignedIn() && isEmailVerified() && isValidId(entryId) && (existing().ownerUid == request.auth.uid || isReadOnlyAuditorOrAdmin());
+      allow list: if isSignedIn() && isEmailVerified() && (existing().ownerUid == request.auth.uid || isSuperAdminClaim());
+      allow create: if isSignedIn() && isEmailVerified()
+        && isValidId(entryId)
+        && isValidOracleLedgerEntry(incoming())
+        && incoming().ledger_entry_id == entryId
+        && incoming().ownerUid == request.auth.uid
+        && incoming().created_at == request.time
+        && isAdmin();
+      allow update, delete: if false;
+    }
+
+    // 30. ORACLE ZERO Ledger Integrity Incidents (Append-only immutable; admin/trusted-operator create only)
+    match /oracle_integrity_incidents/{incidentId} {
+      allow get: if isSignedIn() && isEmailVerified() && isValidId(incidentId) && (existing().ownerUid == request.auth.uid || isReadOnlyAuditorOrAdmin());
+      allow list: if isSignedIn() && isEmailVerified() && (existing().ownerUid == request.auth.uid || isSuperAdminClaim());
+      allow create: if isSignedIn() && isEmailVerified()
+        && isValidId(incidentId)
+        && isValidOracleIntegrityIncident(incoming())
+        && incoming().incident_id == incidentId
+        && incoming().ownerUid == request.auth.uid
+        && incoming().created_at == request.time
+        && isAdmin();
+      allow update, delete: if false;
+    }
+
+    // 31. ORACLE ZERO Forensic Investigations (Append-only immutable references; admin/trusted-operator create only)
+    match /oracle_investigations/{investigationId} {
+      allow get: if isSignedIn() && isEmailVerified() && isValidId(investigationId) && (existing().ownerUid == request.auth.uid || isReadOnlyAuditorOrAdmin());
+      allow list: if isSignedIn() && isEmailVerified() && (existing().ownerUid == request.auth.uid || isSuperAdminClaim());
+      allow create: if isSignedIn() && isEmailVerified()
+        && isValidId(investigationId)
+        && isValidOracleInvestigation(incoming())
+        && incoming().investigation_id == investigationId
+        && incoming().ownerUid == request.auth.uid
+        && incoming().created_at == request.time
+        && isAdmin();
+      allow update, delete: if false;
+    }
+
+    // 32. ORACLE ZERO Controlled Evidence Exports (Append-only immutable audit log; admin/trusted-operator create only)
+    match /oracle_exports/{exportId} {
+      allow get: if isSignedIn() && isEmailVerified() && isValidId(exportId) && (existing().ownerUid == request.auth.uid || isReadOnlyAuditorOrAdmin());
+      allow list: if isSignedIn() && isEmailVerified() && (existing().ownerUid == request.auth.uid || isSuperAdminClaim());
+      allow create: if isSignedIn() && isEmailVerified()
+        && isValidId(exportId)
+        && isValidOracleExport(incoming())
+        && incoming().export_id == exportId
+        && incoming().ownerUid == request.auth.uid
+        && incoming().created_at == request.time
+        && isAdmin();
+      allow update, delete: if false;
+    }
+
+    // 33. Versioned Recovery Snapshots (Append-only immutable; SUPER_ADMIN create only; Auditor/Admin read-only get)
+    match /recovery_snapshots/{snapshotId} {
+      allow get: if isSignedIn() && isEmailVerified() && isValidId(snapshotId) && (existing().ownerUid == request.auth.uid || isReadOnlyAuditorOrAdmin());
+      allow list: if isSignedIn() && isEmailVerified() && (existing().ownerUid == request.auth.uid || isSuperAdminClaim());
+      allow create: if isSignedIn() && isEmailVerified()
+        && isValidId(snapshotId)
+        && isValidRecoverySnapshot(incoming())
+        && incoming().snapshot_id == snapshotId
+        && incoming().ownerUid == request.auth.uid
+        && incoming().created_at == request.time
+        && isSuperAdmin();
+      allow update, delete: if false;
+    }
+
+    // 34. Phase C Persistent AI Agent Memories (Strictly ownerUid & tenant isolated; non-authoritative context only)
+    match /agent_memories/{memoryId} {
+      allow get: if isSignedIn() && isEmailVerified()
+        && isValidId(memoryId)
+        && existing().ownerUid == request.auth.uid;
+      allow list: if isSignedIn() && isEmailVerified()
+        && existing().ownerUid == request.auth.uid;
+      allow create: if isSignedIn() && isEmailVerified()
+        && isValidId(memoryId)
+        && isValidAgentMemory(incoming())
+        && incoming().memory_id == memoryId
+        && incoming().ownerUid == request.auth.uid
+        && incoming().created_at == request.time
+        && incoming().updated_at == request.time;
+      allow update: if isSignedIn() && isEmailVerified()
+        && isValidId(memoryId)
+        && isValidAgentMemory(incoming())
+        && existing().ownerUid == request.auth.uid
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().memory_id == existing().memory_id
+        && incoming().owner_agent_id == existing().owner_agent_id
+        && incoming().tenant_id == existing().tenant_id
+        && incoming().owner_actor_key == existing().owner_actor_key
+        && incoming().created_at == existing().created_at
+        && incoming().updated_at == request.time
+        && !(existing().status in ['REVOKED', 'POISONED_QUARANTINED', 'TAMPER_DETECTED'])
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'summary', 'content', 'sanitized_preview', 'sensitivity',
+          'status', 'current_version', 'content_digest', 'version_chain_head_digest',
+          'trust_score', 'expires_at', 'proofloop_digest', 'updated_at'
+        ]);
+      allow delete: if isSignedIn() && isEmailVerified()
+        && isValidId(memoryId)
+        && existing().ownerUid == request.auth.uid;
+    }
+
+    // 35. Phase C Secure RAG Knowledge Document Metadata (Tenant & role isolated; quarantine protection)
+    match /rag_documents/{docId} {
+      allow get: if isSignedIn() && isEmailVerified()
+        && isValidId(docId)
+        && (existing().ownerUid == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && isEmailVerified()
+        && (existing().ownerUid == request.auth.uid || isSuperAdminClaim());
+      allow create: if isSignedIn() && isEmailVerified()
+        && isValidId(docId)
+        && isValidRagDocument(incoming())
+        && incoming().doc_id == docId
+        && incoming().ownerUid == request.auth.uid
+        && incoming().created_at == request.time
+        && incoming().updated_at == request.time;
+      allow update: if isSignedIn() && isEmailVerified()
+        && isValidId(docId)
+        && isValidRagDocument(incoming())
+        && (existing().ownerUid == request.auth.uid || isAdmin())
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().doc_id == existing().doc_id
+        && incoming().tenant_id == existing().tenant_id
+        && incoming().created_at == existing().created_at
+        && incoming().updated_at == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'trust_status', 'revoked', 'outdated', 'deleted', 'updated_at'
+        ]);
+      allow delete: if isSignedIn() && isEmailVerified()
+        && isValidId(docId)
+        && (existing().ownerUid == request.auth.uid || isAdmin());
+    }
+  }
+}

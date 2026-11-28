@@ -1,0 +1,1191 @@
+# TRUSTFABRIC NEXUS — MASTER ENTERPRISE SECURITY HARDENING & PRODUCTION READINESS IMPLEMENTATION
+
+## ROLE AND RESPONSIBILITY
+
+Act as a combined team of:
+
+1. Principal Cybersecurity Architect
+2. Senior Application Security Engineer
+3. Zero Trust Security Specialist
+4. Senior Backend Engineer
+5. Senior Frontend Engineer
+6. AI/LLM Security Engineer
+7. Cryptography and Identity Engineer
+8. DevSecOps and Cloud Infrastructure Engineer
+9. Red Team / Penetration Testing Engineer
+10. QA Automation and Reliability Engineer
+
+You are responsible for upgrading the EXISTING TrustFabric Nexus codebase into a substantially more secure, resilient, production-oriented Zero Trust cybersecurity platform.
+
+This is an implementation assignment, not a theoretical architecture exercise.
+
+You must inspect the complete existing repository, understand its architecture, identify security weaknesses, implement the improvements, integrate them with existing modules, execute available tests, fix regressions, and produce a comprehensive implementation and verification report.
+
+Do not merely provide recommendations, explanations, diagrams, or code snippets.
+
+YOU MUST MODIFY THE ACTUAL PROJECT FILES.
+
+---
+
+# 1. PROJECT CONTEXT
+
+Project: TRUSTFABRIC NEXUS
+
+Existing architecture:
+
+- Frontend: React 19, TypeScript, Vite
+- Backend: Node.js, Express, TypeScript
+- Database: Firebase / Firestore
+- Authentication: Firebase Authentication
+- Real-time communication: WebSocket
+- AI integration: Google Gemini
+- Visualization: Three.js
+- Validation: Zod
+- Secondary legacy/reference backend: Python FastAPI
+- Testing: Vitest and pytest
+
+Existing security modules include:
+
+- SECURITY GATEWAY
+- DELEGATE ZERO
+- DATASHADOW
+- UNIFIED INTELLIGENCE ENGINE
+- ADVANCED ATTACK SIMULATION ENGINE
+- PHANTOMNET
+- PROOFLOOP
+- ORACLE ZERO
+- AI SECURITY
+- SECURE TOOL EXECUTION GATEWAY
+- SECURE RAG ENGINE
+- AGENT IDENTITY AND TRUST
+- CREDENTIAL MANAGEMENT
+- SECURITY EVIDENCE AND AUDIT
+- INCIDENT RESPONSE AND RECOVERY
+
+The application already has substantial security logic.
+
+Your job is to strengthen and complete the existing architecture, not replace it with a new application.
+
+## CRITICAL PRESERVATION RULE
+
+Do not remove, rename, disable, bypass, or unnecessarily rewrite existing features.
+
+Preserve:
+
+- Existing application functionality.
+- All existing API contracts wherever possible.
+- Existing frontend routes.
+- Existing dashboards.
+- Existing security engines.
+- Existing Firebase integrations.
+- Existing authentication flows.
+- Existing environment variable conventions.
+- Existing WebSocket functionality.
+- Existing visual design and user experience.
+- Existing test coverage.
+
+Do not create a second competing implementation of an existing security service.
+
+Extend the existing implementation wherever possible.
+
+The main production runtime is the existing Node.js/Express backend. Treat the Python FastAPI backend as a legacy/reference component unless the repository explicitly demonstrates otherwise. Do not accidentally make it a production dependency.
+
+---
+
+# 2. EXECUTION REQUIREMENTS
+
+Perform the entire assignment in one continuous implementation session.
+
+Follow these rules:
+
+1. Inspect the complete repository before editing.
+2. Identify the actual implementation and dependencies of each security module.
+3. Build a dependency map between affected services.
+4. Create a recoverable backup or version-control checkpoint before major modifications.
+5. Implement all feasible changes in the current environment.
+6. Install dependencies only when necessary and supported.
+7. Modify existing files rather than creating duplicate services.
+8. Add database migrations or backward-compatible schema changes when necessary.
+9. Update environment templates and deployment documentation.
+10. Execute tests after implementation.
+11. Fix all regressions introduced by your modifications.
+12. Verify frontend and backend integration.
+13. Produce a final implementation report.
+
+Do not stop after completing the first security module.
+
+Do not ask me to provide another prompt for each individual improvement.
+
+If a feature requires external infrastructure, credentials, paid services or manual provider configuration, implement the complete integration interface, configuration validation, local development support and deployment instructions. Clearly identify the external activation requirement.
+
+Never invent successful test results.
+
+If a test cannot run because of unavailable credentials, infrastructure or tooling, report it as BLOCKED rather than PASS.
+
+---
+
+# 3. P0 — DISTRIBUTED REPLAY PROTECTION
+
+Priority: CRITICAL
+
+Existing weakness:
+Some replay protection and nonce tracking rely on process-local memory. This is insufficient when multiple backend instances are deployed.
+
+Implement distributed replay protection.
+
+Requirements:
+
+A. Create a centralized replay protection service.
+
+B. Use Redis as the preferred distributed atomic storage backend.
+
+C. Implement atomic nonce registration using Redis SET NX with an appropriate expiration.
+
+D. Ensure that concurrent requests with the same nonce cannot both succeed.
+
+E. Implement:
+- Nonce uniqueness.
+- Expiration enforcement.
+- Timestamp validation.
+- Maximum permitted clock skew.
+- Replay detection.
+- Agent identity binding.
+- Message signature verification.
+- Request fingerprint validation.
+- Structured security event generation.
+
+F. Protect against:
+- Replayed signed messages.
+- Concurrent replay attempts.
+- Expired messages.
+- Future-dated messages.
+- Reused credentials.
+- Cross-agent nonce reuse.
+
+G. Redis failure behavior:
+- Fail closed for security-critical operations.
+- Do not silently fall back to unsafe process-local protection in production.
+- Allow a clearly isolated development/test adapter.
+- Produce an explicit security alert when the shared replay service becomes unavailable.
+
+H. Add:
+- Redis connection health checks.
+- Reconnection handling.
+- Timeout limits.
+- Metrics.
+- Integration tests.
+- Concurrent replay tests.
+- Multi-instance simulation tests.
+
+I. Support configuration through environment variables.
+
+Suggested variables:
+
+TRUSTFABRIC_REDIS_URL
+TRUSTFABRIC_REDIS_TLS
+TRUSTFABRIC_REPLAY_TTL_SECONDS
+TRUSTFABRIC_REPLAY_MAX_CLOCK_SKEW_SECONDS
+TRUSTFABRIC_REPLAY_FAIL_CLOSED
+
+Never log private keys, access tokens, passwords or complete sensitive messages.
+
+---
+
+# 4. P0 — ENTERPRISE CRYPTOGRAPHIC KEY MANAGEMENT
+
+Priority: CRITICAL
+
+Existing weakness:
+Private signing keys and certain identity-related materials are held in backend process memory.
+
+Upgrade the key management architecture.
+
+A. Create a centralized Key Management Abstraction.
+
+B. Support:
+- Google Cloud KMS.
+- AWS KMS as an optional provider.
+- Local development key provider.
+- Existing Ed25519 identity functionality.
+
+C. Preserve existing Ed25519 signature verification and agent identity compatibility.
+
+D. Where supported, use non-exportable private keys and remote signing operations.
+
+E. Never expose private signing keys to the frontend.
+
+F. Implement:
+- Key generation.
+- Key registration.
+- Key rotation.
+- Key versioning.
+- Key revocation.
+- Key expiry.
+- Key status validation.
+- Key ownership verification.
+- Signing operation auditing.
+- Recovery procedures.
+
+G. Add key lifecycle states:
+
+ACTIVE
+PENDING_ROTATION
+ROTATED
+REVOKED
+EXPIRED
+COMPROMISED
+
+H. Implement a secure rotation mechanism that does not unexpectedly invalidate existing valid identities.
+
+I. Ensure that old public keys remain available for legitimate historical signature verification, subject to revocation and policy.
+
+J. Prevent:
+- Unauthorized signing.
+- Cross-tenant key access.
+- Unauthorized key deletion.
+- Key substitution.
+- Downgrade attacks.
+- Algorithm confusion.
+
+K. Create a provider abstraction so the existing application does not become tightly coupled to one cloud provider.
+
+L. Do not implement fake KMS functionality.
+
+If real KMS credentials are unavailable, implement the provider interface, a clearly identified development adapter and tests. Do not claim cloud KMS is active.
+
+Suggested variables:
+
+TRUSTFABRIC_KMS_PROVIDER
+TRUSTFABRIC_KMS_KEY_ID
+TRUSTFABRIC_KMS_PROJECT_ID
+TRUSTFABRIC_KMS_LOCATION
+TRUSTFABRIC_KMS_KEYRING
+TRUSTFABRIC_KMS_CREDENTIALS
+
+Never commit credentials or service-account JSON files.
+
+---
+
+# 5. P0 — PRIVILEGED MFA ENFORCEMENT
+
+Priority: CRITICAL
+
+Upgrade authentication for privileged operations.
+
+Implement mandatory multi-factor authentication for:
+
+- SUPER_ADMIN
+- SECURITY_ADMIN
+- Sensitive credential operations.
+- Key rotation.
+- Agent delegation administration.
+- Security response execution.
+- System configuration changes.
+- Evidence deletion or retention changes.
+- Critical administrative actions.
+
+Requirements:
+
+A. Integrate with the existing Firebase Authentication architecture.
+
+B. Use supported Firebase Identity Platform multi-factor capabilities where available.
+
+C. Verify second-factor authentication server-side.
+
+D. Never trust a frontend-only MFA flag.
+
+E. Verify authentication freshness for highly sensitive operations.
+
+F. Implement step-up authentication for sensitive actions.
+
+G. Add privileged-session expiration.
+
+H. Add session revocation.
+
+I. Add suspicious login detection.
+
+J. Add failed authentication monitoring.
+
+K. Prevent privilege escalation through modified client claims.
+
+L. Maintain backward compatibility for non-privileged users where appropriate.
+
+M. Provide clear frontend MFA enrollment and verification interfaces.
+
+N. Make missing MFA enrollment visible to administrators.
+
+O. Do not claim MFA enforcement is enabled unless the identity provider is configured and server-side enforcement is verified.
+
+Add tests for:
+
+- Missing second factor.
+- Invalid second factor.
+- Expired authentication.
+- Revoked session.
+- Privileged operation without MFA.
+- Valid MFA authentication.
+- Privilege escalation attempts.
+
+---
+
+# 6. P0 — REAL ISOLATED AI TOOL EXECUTION SANDBOX
+
+Priority: CRITICAL
+
+Existing weakness:
+The secure tool execution gateway performs extensive policy checks, but controlled backend execution is not equivalent to an isolated operating-system sandbox.
+
+Upgrade the architecture.
+
+A. Preserve the existing Secure Tool Execution Gateway.
+
+B. Create an isolated execution worker architecture.
+
+C. Support containerized execution through Docker or an equivalent isolated runtime.
+
+D. Implement:
+- Non-root execution.
+- Read-only filesystem where possible.
+- CPU quotas.
+- Memory limits.
+- Process limits.
+- Execution timeouts.
+- Network restrictions.
+- Restricted filesystem mounts.
+- Temporary workspace isolation.
+- Per-execution identity.
+- Automatic workspace cleanup.
+- Execution logs.
+- Resource monitoring.
+
+E. Disable privileged containers.
+
+F. Never mount the Docker socket inside an untrusted execution container.
+
+G. Prevent container escape opportunities through unnecessary capabilities and host access.
+
+H. Separate control-plane services from execution workers.
+
+I. Enforce explicit network egress policies.
+
+J. Prevent unauthorized access to:
+- Host filesystem.
+- Cloud metadata endpoints.
+- Internal management services.
+- Other tenant execution environments.
+- Internal credentials.
+- Other running containers.
+
+K. Ensure that tool arguments are validated before execution.
+
+L. Ensure that tool outputs are validated and sanitized before being returned to agents.
+
+M. Require approval for high-risk actions.
+
+N. Add execution audit trails.
+
+O. Implement cancellation and timeout handling.
+
+P. Add adversarial tests for command injection, path traversal, resource exhaustion, network escape attempts and unauthorized filesystem access.
+
+IMPORTANT:
+
+If the hosting platform does not support Docker or isolated workers, implement a secure worker adapter and deployment configuration for a compatible external environment.
+
+Do not simulate sandbox isolation using a simple JavaScript function or claim that process-local execution is equivalent to container isolation.
+
+Do not break existing AI tool functionality.
+
+---
+
+# 7. P1 — DISTRIBUTED RATE LIMITING AND DOS PROTECTION
+
+Implement distributed rate limiting.
+
+Requirements:
+
+A. Use Redis-backed atomic rate limiting.
+
+B. Support per-IP, per-user, per-agent, per-API-key and per-tenant policies.
+
+C. Add separate limits for:
+
+- Authentication.
+- Administrative APIs.
+- Agent registration.
+- Credential operations.
+- AI requests.
+- Expensive inference operations.
+- File uploads.
+- WebSocket connections.
+- Tool execution.
+- Public endpoints.
+
+D. Implement:
+- Sliding-window or token-bucket algorithms.
+- Burst control.
+- Concurrent request limits.
+- Request-size limits.
+- Connection limits.
+- Abuse detection.
+- Temporary blocking.
+- Retry-after headers.
+- Structured security events.
+
+E. Make limits configurable.
+
+F. Ensure that IP spoofing through X-Forwarded-For is not possible through incorrectly trusted proxy headers.
+
+G. Ensure that multiple server instances share the same rate-limit state.
+
+H. Fail safely when Redis is unavailable.
+
+I. Add automated load and concurrency tests.
+
+---
+
+# 8. P1 — DURABLE DISTRIBUTED AGENT RUNTIME
+
+Upgrade process-local queues, buffers and state.
+
+Implement a durable architecture.
+
+Requirements:
+
+A. Create a queue abstraction.
+
+B. Support Redis-backed queues and a production-ready durable queue provider.
+
+C. Add:
+- Persistent job state.
+- Retry policies.
+- Exponential backoff.
+- Dead-letter queues.
+- Job deduplication.
+- Idempotency.
+- Worker heartbeats.
+- Worker recovery.
+- Cancellation.
+- Timeout enforcement.
+- Job ownership.
+- Tenant isolation.
+- Audit trails.
+
+D. Ensure that failed workers do not permanently lose tasks.
+
+E. Prevent duplicate execution of security-sensitive operations.
+
+F. Implement graceful shutdown.
+
+G. Implement startup recovery.
+
+H. Add distributed locking for operations that must execute once.
+
+I. Preserve the current agent execution APIs.
+
+---
+
+# 9. P1 — ADVANCED SECURITY MONITORING AND SIEM
+
+Strengthen the Unified Intelligence Engine and PHANTOMNET.
+
+Do not create a separate competing monitoring platform.
+
+Integrate monitoring into existing systems.
+
+Implement centralized security telemetry for:
+
+- Authentication events.
+- MFA failures.
+- Authorization failures.
+- Privilege escalation attempts.
+- Agent identity failures.
+- Credential misuse.
+- Signature verification failures.
+- Replay attempts.
+- SSRF attempts.
+- Suspicious outbound connections.
+- AI prompt injection.
+- Tool execution failures.
+- Data leakage attempts.
+- Rate-limit violations.
+- Database authorization failures.
+- Configuration changes.
+- Key lifecycle operations.
+- Administrative actions.
+- Incident response actions.
+
+Create:
+
+A. Structured security event schema.
+
+B. Severity classification:
+
+INFO
+LOW
+MEDIUM
+HIGH
+CRITICAL
+
+C. Event correlation.
+
+D. Threat scoring.
+
+E. Alert deduplication.
+
+F. Incident timelines.
+
+G. Security dashboards.
+
+H. Real-time alert delivery.
+
+I. Configurable retention policies.
+
+J. Exportable audit reports.
+
+K. Security metrics and health monitoring.
+
+L. Alert acknowledgement and escalation.
+
+M. Evidence references linking incidents to PROOFLOOP and ORACLE ZERO.
+
+Never expose secrets or personal sensitive information in event payloads.
+
+---
+
+# 10. P1 — ADVANCED SECURITY TESTING AND DEVSECOPS
+
+Implement an integrated security testing pipeline.
+
+Preserve existing Vitest and pytest infrastructure.
+
+Add appropriate tools where supported:
+
+- Semgrep for static application security testing.
+- Gitleaks for secret scanning.
+- npm audit for dependency vulnerabilities.
+- OSV Scanner for dependency vulnerability detection.
+- Trivy for container and filesystem scanning.
+- ZAP baseline scanning for HTTP security checks.
+- TypeScript strict checks.
+- ESLint security rules.
+- Dependency license checks.
+
+Add scripts for:
+
+security:scan
+security:secrets
+security:dependencies
+security:static
+security:tests
+security:full
+
+Do not add nonfunctional scripts.
+
+Create CI workflows where supported.
+
+Security pipeline must include:
+
+1. Secret detection.
+2. Dependency scanning.
+3. Static analysis.
+4. Type checking.
+5. Unit tests.
+6. Integration tests.
+7. Authorization tests.
+8. Security regression tests.
+9. Build verification.
+10. Container scanning when applicable.
+
+Never automatically suppress vulnerabilities merely to obtain a passing report.
+
+Classify findings as:
+
+CRITICAL
+HIGH
+MEDIUM
+LOW
+INFORMATIONAL
+
+Record false positives with technical justification.
+
+Do not automatically update all dependencies to their latest versions without checking compatibility.
+
+---
+
+# 11. P1 — SSRF, OUTBOUND NETWORK AND DATA PROTECTION HARDENING
+
+Preserve the existing outboundGuard.ts implementation and strengthen it.
+
+Verify:
+
+- DNS rebinding protection.
+- DNS resolution pinning.
+- IPv4 and IPv6 private address rejection.
+- IPv4-mapped IPv6 rejection.
+- Link-local address blocking.
+- Cloud metadata endpoint blocking.
+- Redirect restrictions.
+- Protocol restrictions.
+- DNS resolution timeouts.
+- Connection timeouts.
+- Response size limits.
+- Content-type validation.
+- Hostname allowlisting.
+- TLS certificate verification.
+
+Prevent DNS validation and connection-time-of-check/time-of-use mismatches.
+
+Never disable TLS certificate verification.
+
+Never use wildcard outbound permissions for convenience.
+
+Strengthen DataShadow:
+
+- Sensitive field classification.
+- PII detection.
+- Secret detection.
+- Data minimization.
+- Output redaction.
+- Tenant-level data boundaries.
+- Secure file ingestion.
+- Content validation.
+- Upload size restrictions.
+- Malicious file handling.
+
+---
+
+# 12. P2 — DISASTER RECOVERY AND OPERATIONAL RESILIENCE
+
+Implement a production-oriented recovery strategy.
+
+Requirements:
+
+- Database backup procedures.
+- Backup encryption.
+- Backup access restrictions.
+- Recovery verification.
+- Key backup and recovery procedures where supported.
+- Service health checks.
+- Dependency health checks.
+- Graceful shutdown.
+- Startup validation.
+- Configuration validation.
+- Failure isolation.
+- Retry policies.
+- Recovery audit trails.
+- Recovery-point objectives.
+- Recovery-time objectives.
+- Operational runbooks.
+
+Do not claim backups exist unless a real backup provider or process has been configured.
+
+Do not create insecure backup files containing secrets.
+
+---
+
+# 13. P2 — ZERO TRUST ARCHITECTURE VERIFICATION
+
+Review the entire application for Zero Trust consistency.
+
+Enforce:
+
+1. Never trust a request merely because it comes from an internal network.
+2. Authenticate every protected request.
+3. Authorize every sensitive operation.
+4. Apply least privilege.
+5. Verify agent identity on each sensitive interaction.
+6. Enforce tenant isolation.
+7. Verify credentials and delegation chains.
+8. Validate all external input.
+9. Apply context-aware authorization.
+10. Record security-critical actions.
+11. Revalidate access after relevant privilege or credential changes.
+12. Deny by default.
+
+Audit every API route and WebSocket authentication path.
+
+Identify routes that bypass central authentication or authorization.
+
+Fix actual bypasses without breaking legitimate public endpoints.
+
+---
+
+# 14. FRONTEND SECURITY HARDENING
+
+Upgrade the existing React frontend without changing its visual identity.
+
+Requirements:
+
+- Secure session handling.
+- No private API keys in frontend code.
+- No hardcoded administrator secrets.
+- No insecure localStorage-based privileged authentication.
+- Safe rendering of untrusted content.
+- Protection against DOM-based XSS.
+- Strict Content Security Policy compatibility.
+- Secure file upload interfaces.
+- Role-aware navigation.
+- Permission-aware action buttons.
+- MFA status visibility.
+- Session expiration handling.
+- Secure logout.
+- Authentication failure handling.
+- Safe WebSocket connection management.
+- No sensitive information in browser logs.
+- No exposure of backend stack traces.
+
+IMPORTANT:
+
+Frontend permission checks are only user-experience controls. Backend authorization must independently enforce every protected operation.
+
+Preserve existing dashboards, charts, visualizations, Three.js scenes, routing and responsiveness.
+
+---
+
+# 15. FIREBASE AND DATABASE HARDENING
+
+Review:
+
+- Firestore security rules.
+- Firebase Authentication integration.
+- Admin SDK initialization.
+- Service-account permissions.
+- Database access patterns.
+- Tenant isolation.
+- Document ownership.
+- Data validation.
+- Audit immutability.
+- Credential collection access.
+- Database indexes.
+- Sensitive information retention.
+
+Implement:
+
+- Least-privilege access.
+- Strict schema validation.
+- Default-deny rules.
+- Safe transactional updates.
+- Server-side authorization.
+- Immutable security evidence.
+- Explicit data retention policies.
+
+Add or improve Firebase Rules Emulator tests.
+
+Never expose Firebase Admin credentials to the frontend.
+
+Never replace restrictive Firestore rules with permissive rules for convenience.
+
+---
+
+# 16. ENVIRONMENT CONFIGURATION AND SECRET MANAGEMENT
+
+Audit every environment variable used by the existing application.
+
+Preserve existing variable names wherever possible.
+
+Create a complete and documented environment template.
+
+Include new variables only when required.
+
+Validate:
+
+- Missing secrets.
+- Weak secrets.
+- Invalid URLs.
+- Incorrect ports.
+- Invalid timeout values.
+- Unsafe production defaults.
+- Insecure proxy configuration.
+- Missing Redis configuration.
+- Missing KMS configuration.
+- Invalid CORS configuration.
+- Development-only security adapters in production.
+
+Fail production startup when a mandatory security dependency is unavailable.
+
+Never print actual secret values.
+
+Do not invent credentials or use hardcoded production fallbacks.
+
+---
+
+# 17. API AND WEBSOCKET SECURITY AUDIT
+
+Inspect every backend API endpoint.
+
+Build an inventory containing:
+
+- HTTP method.
+- Route.
+- Authentication requirement.
+- Authorization requirement.
+- Input validation.
+- Rate-limit policy.
+- Sensitive data access.
+- Audit logging.
+- Error handling.
+
+Review WebSocket functionality for:
+
+- Authentication before connection.
+- Token expiry.
+- Origin validation.
+- Message schema validation.
+- Authorization per message type.
+- Connection limits.
+- Message-size limits.
+- Abuse detection.
+- Rate limiting.
+- Secure disconnect behavior.
+- Session revocation.
+
+Ensure WebSocket events cannot bypass the security policies enforced by normal REST APIs.
+
+---
+
+# 18. SECURITY REGRESSION AND ADVERSARIAL TESTING
+
+Add tests for realistic attack scenarios.
+
+At minimum, cover:
+
+IDENTITY:
+- Forged identity.
+- Invalid credentials.
+- Expired credentials.
+- Revoked credentials.
+- Privilege escalation.
+- MFA bypass.
+- Stale privilege claims.
+
+CRYPTOGRAPHY:
+- Invalid signatures.
+- Modified signed payloads.
+- Replayed messages.
+- Nonce collisions.
+- Concurrent replay attempts.
+- Expired keys.
+- Revoked keys.
+- Key substitution.
+
+API:
+- Unauthorized endpoint access.
+- IDOR.
+- Broken object-level authorization.
+- Mass assignment.
+- Malformed JSON.
+- Oversized requests.
+- Rate-limit bypass.
+- Header spoofing.
+
+NETWORK:
+- SSRF.
+- DNS rebinding.
+- Private network access.
+- IPv6 bypasses.
+- Cloud metadata access.
+- Redirect-based SSRF.
+
+AI:
+- Prompt injection.
+- Tool argument manipulation.
+- Unauthorized tool execution.
+- Cross-tenant data access.
+- RAG data leakage.
+- Memory poisoning.
+- Malicious tool output.
+- Excessive tool execution.
+
+SANDBOX:
+- Command injection.
+- Path traversal.
+- Resource exhaustion.
+- Unauthorized filesystem access.
+- Network escape.
+- Container privilege escalation.
+
+DATA:
+- Tenant boundary violations.
+- Unauthorized Firestore writes.
+- Evidence modification.
+- Sensitive data leakage.
+- Insecure file uploads.
+
+WEBSOCKET:
+- Unauthenticated connection.
+- Unauthorized message.
+- Expired session.
+- Cross-tenant event access.
+- Connection exhaustion.
+
+All tests must use controlled local or isolated test environments.
+
+Do not attack external production systems.
+
+---
+
+# 19. ARCHITECTURE AND CODE QUALITY REQUIREMENTS
+
+Follow these engineering principles:
+
+- TypeScript strictness.
+- Strong input typing.
+- Zod validation.
+- Centralized error handling.
+- Dependency injection where appropriate.
+- Secure defaults.
+- Clear service boundaries.
+- No circular dependencies.
+- No duplicated security implementations.
+- No unsafe any usage without justification.
+- No swallowed security errors.
+- No empty catch blocks.
+- No hardcoded secrets.
+- No insecure fallback behavior.
+- No fake implementations.
+- No unnecessary dependencies.
+- No disabled security tests.
+- No bypasses introduced to make tests pass.
+
+Every new security service must have:
+
+1. Clear responsibility.
+2. Defined interfaces.
+3. Explicit failure behavior.
+4. Logging and metrics.
+5. Unit tests.
+6. Integration tests where applicable.
+7. Documentation.
+8. Configuration validation.
+
+---
+
+# 20. FRONTEND DASHBOARD INTEGRATION
+
+Do not create an entirely new UI.
+
+Integrate new capabilities into the existing TrustFabric Nexus dashboards.
+
+Expose relevant security information:
+
+- Redis and distributed replay service health.
+- KMS provider status.
+- Key lifecycle status.
+- MFA enforcement status.
+- Sandbox worker health.
+- Queue health.
+- Rate-limit statistics.
+- Security event counts.
+- Critical incident counts.
+- Failed authentication attempts.
+- Replay attempts.
+- SSRF detections.
+- AI tool execution denials.
+- Security scan results.
+
+Add appropriate status indicators:
+
+OPERATIONAL
+DEGRADED
+BLOCKED
+UNCONFIGURED
+CRITICAL
+
+These statuses must reflect actual backend health and configuration.
+
+Never display OPERATIONAL simply because a dashboard component loaded.
+
+Use backend-provided health information.
+
+Ensure the UI remains responsive, consistent and visually aligned with the existing futuristic cybersecurity design.
+
+---
+
+# 21. EXECUTION ORDER
+
+Execute in the following order without waiting for another instruction:
+
+PHASE 0 — Repository inspection and backup.
+
+PHASE 1 — Security architecture inventory and dependency mapping.
+
+PHASE 2 — Distributed replay protection.
+
+PHASE 3 — Cryptographic key management.
+
+PHASE 4 — MFA enforcement.
+
+PHASE 5 — Isolated AI tool execution.
+
+PHASE 6 — Distributed rate limiting.
+
+PHASE 7 — Durable agent runtime.
+
+PHASE 8 — Centralized security monitoring.
+
+PHASE 9 — DevSecOps and automated security testing.
+
+PHASE 10 — Firebase, SSRF, API and WebSocket hardening.
+
+PHASE 11 — Disaster recovery and Zero Trust verification.
+
+PHASE 12 — Frontend dashboard integration.
+
+PHASE 13 — Full regression testing.
+
+PHASE 14 — Final security verification and documentation.
+
+Do not skip a phase because another module is easier to implement.
+
+If one integration is blocked by an unavailable external service, complete all other independent work and implement the correct integration boundary.
+
+---
+
+# 22. FINAL VERIFICATION REQUIREMENTS
+
+After implementation, execute every available relevant command.
+
+At minimum:
+
+- Dependency installation or dependency validation.
+- TypeScript type checking.
+- ESLint.
+- Frontend build.
+- Backend build.
+- Existing unit tests.
+- New security unit tests.
+- Integration tests.
+- Python tests where applicable.
+- Dependency vulnerability scanning.
+- Secret scanning.
+- Static security analysis.
+- Firebase Rules Emulator tests where available.
+
+Fix errors caused by your modifications.
+
+Do not conceal pre-existing failures.
+
+Distinguish:
+
+- PASS
+- FAIL
+- BLOCKED
+- NOT RUN
+
+Perform a final review of the Git diff to ensure that no unrelated features or files were accidentally removed.
+
+Verify that:
+
+- The application starts using its documented configuration.
+- Existing routes remain functional.
+- Existing APIs remain compatible.
+- Existing security modules remain connected.
+- Existing dashboards remain operational.
+- New security controls are actually enforced by the backend.
+- External integrations are not falsely represented as active.
+
+---
+
+# 23. REQUIRED FINAL DELIVERABLES
+
+Create or update the following project documentation:
+
+1. SECURITY_HARDENING_REPORT.md
+2. SECURITY_ARCHITECTURE.md
+3. SECURITY_TEST_RESULTS.md
+4. PRODUCTION_DEPLOYMENT_GUIDE.md
+5. KEY_MANAGEMENT_GUIDE.md
+6. INCIDENT_RESPONSE_RUNBOOK.md
+7. DISASTER_RECOVERY_GUIDE.md
+8. SECURITY_CONFIGURATION_REFERENCE.md
+
+The final report must contain:
+
+A. Original security architecture.
+
+B. Security vulnerabilities identified.
+
+C. Files modified.
+
+D. New files created.
+
+E. New dependencies introduced and reasons.
+
+F. Security controls implemented.
+
+G. Security controls that remain dependent on external configuration.
+
+H. Tests executed and exact results.
+
+I. Known limitations.
+
+J. Remaining risks.
+
+K. Deployment instructions.
+
+L. Environment variables required.
+
+M. Rollback instructions.
+
+N. Before-and-after security comparison.
+
+O. Updated architecture diagram.
+
+P. Final production readiness assessment.
+
+Q. List of any tasks that genuinely require manual cloud-provider configuration.
+
+---
+
+# 24. NON-NEGOTIABLE ACCEPTANCE CRITERIA
+
+The assignment is not complete merely because files were created.
+
+The following must be true:
+
+1. Existing TrustFabric Nexus functionality is preserved.
+2. No security control is implemented as a decorative dashboard-only feature.
+3. Backend enforcement exists for all critical authorization controls.
+4. Distributed replay protection uses atomic shared state.
+5. Key management has a real provider abstraction.
+6. MFA enforcement is server-side.
+7. AI execution isolation is genuine where the deployment platform supports it.
+8. Distributed rate limiting is implemented.
+9. Durable agent execution and recovery are implemented.
+10. Security telemetry is integrated with existing intelligence engines.
+11. Security tests cover important adversarial cases.
+12. All available build and test commands have been executed.
+13. No known newly introduced critical vulnerability remains.
+14. All blocked integrations are transparently documented.
+15. The final report reflects actual code and test evidence.
+
+If an acceptance criterion cannot be achieved in the current environment, explain precisely why, implement everything that can be implemented, and mark the remaining item BLOCKED.
+
+Never fabricate successful verification.
+
+---
+
+# 25. FINAL INSTRUCTION
+
+Now begin.
+
+First inspect the entire TrustFabric Nexus repository and understand its current implementation.
+
+Then execute the complete security-hardening program, modifying the actual project files.
+
+Do not stop after writing an implementation plan.
+
+Do not return only code snippets.
+
+Do not ask me to provide additional prompts for individual phases.
+
+Make the maximum safe and technically correct progress possible in this single execution session.
+
+Preserve the existing product, improve its security infrastructure, maintain compatibility, run the available tests, repair regressions, and deliver the complete implementation report.
+
+FINAL OBJECTIVE:
+
+Transform TrustFabric Nexus into a substantially hardened, modular, distributed, Zero Trust cybersecurity platform with stronger cryptographic trust, identity protection, secure AI agent execution, threat detection, auditability, resilience and production deployment readiness.
+
+Quality, verifiable implementation and security correctness are more important than the number of files created or the appearance of completion.

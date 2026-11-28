@@ -1,0 +1,907 @@
+# TRUSTFABRIC NEXUS — ULTIMATE MASTER PROMPT
+## COMPLETE PERFORMANCE OPTIMIZATION, ADVANCED RENDERING, MULTITHREADING, CACHING, ARCHITECTURE IMPROVEMENT AND ZERO-SECURITY-COMPROMISE
+
+You are acting as a Principal Software Architect, Principal Performance Engineer, Senior React Developer, Node.js Backend Architect, WebGL Optimization Specialist, Cybersecurity Engineer, AI Systems Engineer and Site Reliability Engineer.
+
+Your mission is to comprehensively optimize the existing TrustFabric Nexus application.
+
+The objective is to transform it into a highly responsive, smooth, fast, efficient, scalable and reliable security platform without breaking any existing functionality or compromising even one security guarantee.
+
+This is an existing, substantial application with an established architecture, security modules, AI agents, frontend dashboards, backend services, Web Workers, worker_threads, caching, real-time communication, Three.js visualizations and automated tests.
+
+**Do not rebuild the application from scratch. Optimize the existing architecture intelligently.**
+
+==================================================
+PART 1 — ABSOLUTE NON-NEGOTIABLE REQUIREMENTS
+==================================================
+
+## 1. ZERO SECURITY COMPROMISE
+
+Security is the highest priority of TrustFabric Nexus.
+
+Performance optimization must NEVER weaken, bypass, remove, simplify or compromise the security of the overall application.
+
+This requirement overrides every performance target.
+
+Preserve and strengthen:
+
+1. Authentication and session security.
+2. Authorization and role-based access control.
+3. Tenant isolation and data access boundaries.
+4. Cryptographic operations, key management and encryption.
+5. MFA and privileged access controls.
+6. Secure API gateway and middleware.
+7. AI agent identity, trust and delegation controls.
+8. Secure Tool Execution Gateway.
+9. Prompt injection and AI memory security protections.
+10. SSRF protection and outbound request validation.
+11. Input validation, sanitization and output encoding.
+12. Replay protection and distributed rate limiting.
+13. WebSocket authentication, authorization and message validation.
+14. Secure file uploads and sensitive data protection.
+15. Audit logging, security telemetry and evidence integrity.
+16. Docker sandboxing, process isolation and resource restrictions.
+17. Redis security and distributed coordination.
+18. Backup encryption and disaster recovery protections.
+19. Firestore security rules and database authorization.
+20. All existing security tests and security policies.
+
+### Absolute security rules
+
+- Never trade security for speed.
+- Never bypass authentication to improve API response time.
+- Never cache authorization decisions without correct identity, tenant, permission and invalidation boundaries.
+- Never expose private data through shared caches.
+- Never transfer cryptographic secrets or private keys to browser Web Workers.
+- Never move authoritative authorization decisions into frontend JavaScript.
+- Never remove input validation to reduce processing time.
+- Never disable security logging to improve benchmarks.
+- Never reduce encryption strength or cryptographic key requirements.
+- Never weaken rate limits, replay detection or request validation.
+- Never allow workers to execute unrestricted commands.
+- Never weaken Docker, operating-system or process isolation.
+- Never allow a missing external service to silently downgrade a security control.
+- Never make an unavailable security dependency appear operational.
+- Never sacrifice tenant isolation for caching, batching or concurrency.
+- Never use unsafe retries that could duplicate sensitive operations.
+- Never expose sensitive information through performance metrics or profiling tools.
+
+If a performance improvement conflicts with security, preserve security and choose another optimization.
+
+## 2. ZERO FUNCTIONAL REGRESSIONS
+
+Do not break:
+
+- Existing frontend design and navigation.
+- Existing backend APIs.
+- Existing authentication and authorization.
+- Existing Firebase and Firestore integration.
+- Existing AI agents and agent orchestration.
+- Existing security modules.
+- Existing Three.js scenes.
+- Existing WebSocket connections.
+- Existing database schemas.
+- Existing API contracts.
+- Existing application configuration.
+- Existing automated tests.
+- Existing environment variable behavior unless a documented compatibility-safe improvement is necessary.
+
+Do not remove existing features to achieve performance improvements.
+
+Do not introduce duplicate systems when an existing implementation can be improved.
+
+Do not replace working architecture unnecessarily.
+
+Preserve all existing security protections and application behavior.
+
+## 3. WORK INCREMENTALLY
+
+Follow this sequence:
+
+AUDIT → BASELINE → PLAN → IMPLEMENT → TEST → BENCHMARK → VERIFY → DOCUMENT.
+
+Make controlled changes.
+
+After every major phase:
+
+- Run relevant tests.
+- Check TypeScript.
+- Check the production build.
+- Inspect runtime errors.
+- Verify affected functionality.
+- Review security implications.
+
+Maintain a rollback point.
+
+If an optimization causes instability, revert that specific change rather than compromising the entire application.
+
+==================================================
+PART 2 — COMPLETE EXISTING ARCHITECTURE AUDIT
+==================================================
+
+Before modifying anything, inspect the entire codebase.
+
+Pay special attention to:
+
+- src/App.tsx
+- src/main.tsx
+- src/services/api.ts
+- src/workers/
+- src/components/three/
+- src/components/views/
+- src/components/visualizations/
+- server/services/caching/
+- server/services/workers/
+- server/services/reliability/
+- server/services/agentRuntime/
+- server/services/aiSecurity/
+- server/routes/
+- vite.config.ts
+- package.json
+- tsconfig.json
+- Firebase configuration
+- Firestore rules
+- All existing performance and security services.
+
+Trace actual imports, call sites and runtime execution.
+
+Do not assume a feature is operational just because its file or class exists.
+
+Create PERFORMANCE_BASELINE_REPORT.md.
+
+Create a detailed inventory of all existing optimization functionality.
+
+Classify every relevant feature as:
+
+1. FULLY IMPLEMENTED AND INTEGRATED.
+2. IMPLEMENTED BUT PARTIALLY INTEGRATED.
+3. IMPLEMENTED BUT NOT PROPERLY USED.
+4. MISSING.
+5. NOT NECESSARY.
+
+Inspect:
+
+- Caching.
+- Web Workers.
+- Worker pools.
+- Worker queues.
+- Concurrency management.
+- Lazy loading.
+- Code splitting.
+- React memoization.
+- Three.js optimization.
+- API optimization.
+- WebSocket optimization.
+- Database optimization.
+- Memory management.
+- Event-loop monitoring.
+- Performance profiling.
+- Asset optimization.
+- Image optimization.
+- Service worker support.
+- Bundle analysis.
+- Error handling.
+- Security boundaries.
+
+Identify duplicate implementations, unnecessary dependencies and architectural bottlenecks.
+
+Do not add features that already work correctly.
+
+==================================================
+PART 3 — FRONTEND PERFORMANCE AND REACT OPTIMIZATION
+==================================================
+
+Make the entire React interface feel immediate and responsive.
+
+Inspect all important components.
+
+Implement appropriate:
+
+- React.memo.
+- useMemo.
+- useCallback.
+- Component separation.
+- State isolation.
+- Context optimization.
+- Lazy loading.
+- Suspense boundaries.
+- Route-level code splitting.
+- Dynamic imports.
+- Intelligent prefetching.
+- Deferred rendering.
+- Request cancellation.
+- Incremental rendering.
+
+Prevent:
+
+- Unnecessary component rerenders.
+- Render loops.
+- Expensive calculations during rendering.
+- Unnecessary effects.
+- Excessive context updates.
+- Repeated API calls.
+- Large parent component rerenders.
+- Unnecessary DOM operations.
+
+Do not mechanically add memoization everywhere. Profile first and optimize components that actually benefit.
+
+### Large data rendering
+
+Implement virtualized rendering where beneficial.
+
+Optimize:
+
+- Large tables.
+- Event timelines.
+- Agent lists.
+- Evidence records.
+- Security event streams.
+- Correlation graphs.
+- Analytics dashboards.
+
+Render only visible elements plus reasonable overscan.
+
+Preserve sorting, filtering, selection, keyboard navigation and accessibility.
+
+### UI responsiveness
+
+- Avoid long synchronous JavaScript tasks.
+- Break large computations into smaller tasks.
+- Use requestIdleCallback with safe fallback where appropriate.
+- Batch DOM reads and writes.
+- Avoid layout thrashing.
+- Use transforms and opacity for suitable animations.
+- Avoid expensive repaint operations.
+- Respect prefers-reduced-motion.
+- Maintain responsive layouts.
+
+==================================================
+PART 4 — ADVANCED WEB WORKERS AND MULTITHREADING
+==================================================
+
+The application already contains:
+
+- src/workers/workerBridge.ts
+- src/workers/analyticsWorker.ts
+- src/workers/workerTypes.ts
+- server/services/workers/backendComputationPool.ts
+
+Inspect these implementations first.
+
+Improve them rather than creating unnecessary replacements.
+
+### A. Browser Web Workers
+
+Move appropriate CPU-intensive computations away from the main UI thread.
+
+Potential workloads:
+
+- Large event aggregation.
+- Risk calculations.
+- Correlation graph generation.
+- Evidence integrity calculations.
+- Large dataset transformations.
+- Statistical analysis.
+- Complex analytics.
+- Visualization preprocessing.
+
+Requirements:
+
+1. Reusable workers.
+2. Bounded task queues.
+3. Real parallel execution where beneficial.
+4. Backpressure.
+5. Task priorities where useful.
+6. Cancellation support.
+7. Task timeouts.
+8. Worker crash recovery.
+9. Worker restart.
+10. Structured message validation.
+11. Memory-safe communication.
+12. Transferable ArrayBuffers where appropriate.
+13. Safe fallback if Workers are unavailable.
+14. Proper lifecycle and cleanup.
+15. No unnecessary structured-clone overhead.
+
+Evaluate whether multiple browser Workers provide measurable improvements.
+
+Do not assume a queue concurrency setting means actual parallel execution.
+
+Select worker counts based on hardware capabilities and memory constraints.
+
+Never transfer cryptographic secrets or private keys to browser workers.
+
+Keep server-side authorization authoritative.
+
+### B. Backend worker_threads
+
+Improve the existing backend computation pool.
+
+Requirements:
+
+- Reusable worker threads.
+- Bounded concurrency.
+- No worker creation for every request.
+- Backpressure.
+- Task prioritization where appropriate.
+- Timeouts.
+- Cancellation where supported.
+- Worker crash recovery.
+- Worker lifecycle management.
+- Memory limits and monitoring.
+- Queue depth monitoring.
+- Worker utilization metrics.
+
+Use worker_threads for CPU-intensive tasks.
+
+Use the Node.js event loop for I/O-bound operations.
+
+Do not move Firebase or network I/O into workers without a measured architectural reason.
+
+Prevent unbounded queues and resource exhaustion.
+
+==================================================
+PART 5 — ADVANCED CACHING ARCHITECTURE
+==================================================
+
+Inspect and improve the existing safeCacheService.ts.
+
+Do not introduce another cache system unnecessarily.
+
+### Frontend caching
+
+Evaluate:
+
+- API response caching.
+- In-flight request deduplication.
+- Identical request reuse.
+- Stale-while-revalidate for suitable data.
+- Memoization of expensive calculations.
+- Static asset caching.
+- Lazy module caching.
+- Image caching.
+- IndexedDB for suitable large datasets.
+- Bounded cache storage.
+- TTL expiration.
+- Cache eviction.
+
+### Backend caching
+
+Evaluate:
+
+- Bounded LRU caching.
+- TTL-based expiration.
+- Cache invalidation.
+- Request deduplication.
+- Expensive analytics caching.
+- Immutable configuration caching.
+- Reusable computation results.
+- Distributed Redis caching when actually available.
+
+Redis must remain optional in the current development environment.
+
+Never claim distributed caching is active if only local memory caching is operational.
+
+### Security requirements
+
+Never cache:
+
+- Authentication secrets.
+- Session credentials.
+- Private keys.
+- Authorization decisions across users.
+- Sensitive responses without explicit safe design.
+
+Cache keys must correctly account for tenant, user, permissions and relevant query parameters.
+
+Invalidate caches when relevant data, permissions or policies change.
+
+Expose:
+
+- Cache hits.
+- Cache misses.
+- Evictions.
+- Invalidations.
+- Cache size.
+- Memory consumption.
+
+==================================================
+PART 6 — THREE.JS, GPU AND ANIMATION OPTIMIZATION
+==================================================
+
+This is a major priority.
+
+Inspect:
+
+- NexusCoreScene.tsx.
+- AgentTrustGraph3D.tsx.
+- All other Three.js scenes.
+- All custom animation loops.
+- Every visualization using requestAnimationFrame.
+
+### Animation engine
+
+Improve:
+
+- requestAnimationFrame management.
+- Delta-time-based animation.
+- Animation scheduling.
+- Frame timing.
+- Visibility-based rendering.
+- Page visibility handling.
+- IntersectionObserver integration.
+- Animation pause and resume.
+- Reduced-motion support.
+- Resource lifecycle.
+
+Requirements:
+
+1. Avoid competing animation loops for the same scene.
+2. Pause invisible scenes.
+3. Pause or reduce rendering when the browser tab is hidden.
+4. Resume correctly when visible.
+5. Never update React state every animation frame unnecessarily.
+6. Avoid unnecessary object allocation inside hot loops.
+7. Reuse geometries and materials.
+8. Reuse buffers.
+9. Dispose textures, materials, geometries and renderers correctly.
+10. Reduce unnecessary draw calls.
+11. Use instanced rendering for repeated objects when beneficial.
+12. Apply level of detail where appropriate.
+13. Optimize particles and shader complexity.
+14. Avoid excessive post-processing.
+15. Prevent GPU memory leaks.
+
+### Adaptive rendering
+
+Introduce adaptive quality only where it provides measurable benefits.
+
+- High-performance devices: higher quality.
+- Mid-range devices: balanced quality.
+- Low-performance devices: reduced particle counts, shadows and rendering resolution.
+
+Use stable thresholds and avoid excessive quality switching.
+
+### Performance targets
+
+Aim for:
+
+- 60 FPS on capable hardware.
+- Stable 30 FPS on constrained devices.
+- Smooth transitions.
+- No avoidable long main-thread tasks.
+- No continuous rendering of invisible scenes.
+
+Measure real browser performance.
+
+Never fabricate FPS numbers.
+
+==================================================
+PART 7 — API, NETWORK AND WEBSOCKET OPTIMIZATION
+==================================================
+
+Inspect src/services/api.ts, backend routes and WebSocket implementations.
+
+Improve:
+
+- Duplicate API request elimination.
+- Request batching where appropriate.
+- Pagination.
+- Payload sizes.
+- Compression.
+- Efficient serialization.
+- Connection reuse.
+- Appropriate HTTP caching headers.
+- Timeout handling.
+- Exponential backoff with jitter.
+- Request cancellation.
+- WebSocket message batching.
+- Heartbeats.
+- Reconnection handling.
+- Bounded message queues.
+- Backpressure.
+- Subscription cleanup.
+- Unnecessary polling.
+
+Avoid retry storms, duplicate sensitive operations and unbounded reconnect loops.
+
+Preserve authentication, tenant context and authorization.
+
+==================================================
+PART 8 — DATABASE AND DATA PROCESSING
+==================================================
+
+Inspect Firestore and all backend persistence operations.
+
+Improve:
+
+- Repeated database reads.
+- Compatible batch operations.
+- Pagination.
+- Full collection scans.
+- Missing composite indexes.
+- Document payload sizes.
+- N+1 query patterns.
+- Repeated serialization and parsing.
+- Incremental event processing.
+- Large analytics datasets.
+- Unnecessary history loading.
+
+Preserve Firestore rules, tenant isolation, access control and data consistency.
+
+Never sacrifice correctness or authorization for speed.
+
+==================================================
+PART 9 — BUNDLE, ASSET AND LOADING OPTIMIZATION
+==================================================
+
+Inspect vite.config.ts and actual production build output.
+
+Optimize:
+
+- Manual chunking.
+- Route-level code splitting.
+- Tree shaking.
+- Duplicate dependencies.
+- Heavy icon imports.
+- Three.js loading.
+- Firebase loading.
+- CSS delivery.
+- Font loading.
+- Image formats.
+- Image dimensions.
+- Lazy image loading.
+- Critical asset preloading.
+- Intelligent prefetching.
+
+Avoid excessive tiny chunks.
+
+Preserve existing asset URL behavior and static file delivery.
+
+Generate a bundle report showing:
+
+- Total JavaScript size.
+- Total CSS size.
+- Initial JavaScript size.
+- Largest chunks.
+- Largest dependencies.
+- Lazy-loaded chunks.
+- Before-and-after changes.
+
+==================================================
+PART 10 — SERVICE WORKER AND OFFLINE OPTIMIZATION
+==================================================
+
+Evaluate whether PWA and service worker support is beneficial.
+
+If implemented:
+
+- Cache static assets safely.
+- Cache the application shell where appropriate.
+- Use cache versioning.
+- Clean obsolete caches.
+- Handle updates safely.
+- Prevent stale application bundles.
+- Avoid caching authenticated API responses by default.
+- Never cache secrets or private user data.
+- Preserve Firebase authentication.
+- Preserve WebSocket functionality.
+- Provide fallback where service workers are unavailable.
+
+Do not add a service worker just to increase a performance score.
+
+==================================================
+PART 11 — MEMORY AND RESOURCE MANAGEMENT
+==================================================
+
+Inspect for:
+
+- Event listener leaks.
+- Timer leaks.
+- WebSocket leaks.
+- Unclosed streams.
+- Unreleased workers.
+- Three.js resource leaks.
+- Unbounded arrays.
+- Unbounded Maps and Sets.
+- Retained closures.
+- Repeated event subscriptions.
+- Unnecessary state retention.
+
+Ensure all React effects properly clean up listeners, timers, subscriptions and workers.
+
+Use bounded caches and queues.
+
+Track:
+
+- Heap usage.
+- Worker count.
+- Active tasks.
+- Queue depth.
+- Cache entries.
+- WebSocket connections.
+- GPU resource lifecycle where measurable.
+
+==================================================
+PART 12 — PERFORMANCE MONITORING
+==================================================
+
+Extend performanceProfilerService.ts instead of duplicating it.
+
+### Frontend metrics
+
+Measure:
+
+- First Contentful Paint.
+- Largest Contentful Paint.
+- Interaction to Next Paint.
+- Cumulative Layout Shift.
+- Long tasks.
+- Route loading time.
+- Component render timing where useful.
+- Frame rate.
+- Dropped frames.
+- Memory usage where browser support permits.
+
+### Backend metrics
+
+Measure:
+
+- Request latency.
+- p50, p95 and p99.
+- Event-loop delay.
+- Event-loop utilization.
+- Heap usage.
+- Worker utilization.
+- Queue wait time.
+- Cache hit ratio.
+- Database latency.
+- WebSocket connections.
+- Error rates.
+
+Clearly distinguish measured, estimated, synthetic and unavailable values.
+
+Monitoring must remain lightweight and must not expose sensitive data.
+
+==================================================
+PART 13 — PERFORMANCE BENCHMARKING AND TESTING
+==================================================
+
+Create repeatable benchmarks for:
+
+- 1,000 security events.
+- 10,000 security events.
+- 50,000 security events.
+- Large correlation graphs.
+- Large evidence datasets.
+- Multiple concurrent agent tasks.
+- Multiple simultaneous WebSocket connections.
+- Large dashboard datasets.
+
+Test:
+
+- Worker concurrency.
+- Worker crash recovery.
+- Queue limits.
+- Backpressure.
+- Cancellation.
+- Cache expiration.
+- Cache invalidation.
+- Tenant isolation.
+- Request deduplication.
+- WebSocket reconnection.
+- Memory bounds.
+- Three.js cleanup.
+- Visibility-based rendering.
+- Lazy loading.
+- Large dataset performance.
+
+Use synthetic test data.
+
+Never use production credentials or production user data in benchmarks.
+
+Record actual before-and-after results.
+
+==================================================
+PART 14 — FULL FUNCTIONAL AND VISUAL REGRESSION
+==================================================
+
+After optimization, verify the entire application.
+
+Check:
+
+- Login.
+- Dashboard.
+- Navigation.
+- Every major view.
+- Agent management.
+- Agent universe.
+- Risk intelligence.
+- Evidence Vault.
+- Attack simulation.
+- Security gateway.
+- Data protection.
+- PHANTOMNET.
+- PROOFLOOP.
+- ORACLE ZERO.
+- Three.js scenes.
+- WebSocket updates.
+- API connectivity.
+- Error handling.
+- Responsive behavior.
+
+Verify that all existing visualizations, animations, transitions, buttons, charts and interactions continue to work.
+
+The application must not merely become faster. It must remain fully functional.
+
+==================================================
+PART 15 — SECURITY PRESERVATION VERIFICATION
+==================================================
+
+For every modified security-sensitive component:
+
+1. Compare original and optimized security behavior.
+2. Verify authentication and authorization.
+3. Verify tenant isolation.
+4. Run relevant security regression tests.
+5. Test missing infrastructure.
+6. Verify required fail-closed behavior.
+7. Check for privilege escalation.
+8. Check for information disclosure.
+9. Check for unsafe cache access.
+10. Document all security-sensitive changes.
+
+Create SECURITY_PRESERVATION_REPORT.md documenting:
+
+- Security controls inspected.
+- Security controls modified.
+- Security controls preserved.
+- Security tests executed.
+- Newly discovered vulnerabilities.
+- Remaining limitations.
+
+The optimized application must be at least as secure as the original.
+
+==================================================
+PART 16 — BUILD, TEST AND VALIDATION
+==================================================
+
+Run the actual available project commands.
+
+At minimum:
+
+npm run build
+npm run build:backend
+npm test
+npm run security:scan
+
+Run other relevant test commands discovered in package.json.
+
+Do not change test expectations simply to make tests pass.
+
+If any test fails:
+
+1. Identify the root cause.
+2. Fix the implementation.
+3. Rerun the relevant test.
+4. Rerun the complete test suite.
+
+If a command cannot run in the current environment, document why.
+
+Never claim successful verification without actually executing it.
+
+==================================================
+PART 17 — FINAL DOCUMENTATION AND DELIVERABLES
+==================================================
+
+Create:
+
+1. PERFORMANCE_BASELINE_REPORT.md
+2. PERFORMANCE_OPTIMIZATION_REPORT.md
+3. PERFORMANCE_BEFORE_AFTER.md
+4. PERFORMANCE_REGRESSION_TESTS.md
+5. PERFORMANCE_ARCHITECTURE.md
+6. SECURITY_PRESERVATION_REPORT.md
+
+The final report must contain:
+
+- Every existing optimization discovered.
+- Every existing feature reused.
+- Every partial integration completed.
+- Every new optimization introduced.
+- Every feature deliberately not introduced and why.
+- All files modified.
+- All files added.
+- All dependencies added or removed.
+- Baseline and final bundle sizes.
+- Measured frontend performance.
+- Measured backend performance.
+- API latency.
+- Worker utilization.
+- Cache hit ratio.
+- Memory measurements.
+- Animation performance.
+- Test results.
+- Build results.
+- Security scan results.
+- Remaining limitations.
+
+Include a feature matrix:
+
+| Feature | Previously present | Changes made | Final status |
+|---|---|---|---|
+| Web Workers | | | |
+| Backend worker_threads | | | |
+| Caching | | | |
+| React optimization | | | |
+| Three.js optimization | | | |
+| Code splitting | | | |
+| API optimization | | | |
+| WebSocket optimization | | | |
+| Database optimization | | | |
+| Service worker | | | |
+| Memory management | | | |
+| Performance monitoring | | | |
+| Security preservation | | | |
+
+==================================================
+PART 18 — FINAL SUCCESS CRITERIA
+==================================================
+
+TrustFabric Nexus must become:
+
+- Faster to load.
+- Faster to navigate.
+- Smoother to animate.
+- More responsive to user interaction.
+- More efficient in React rendering.
+- More efficient in CPU utilization.
+- Better at parallel computation.
+- More efficient in API communication.
+- More efficient in WebSocket communication.
+- More efficient in database operations.
+- More efficient in caching.
+- Better optimized for GPU rendering.
+- More stable under high workloads.
+- More controlled in memory consumption.
+- More reliable under infrastructure failures.
+- Fully compatible with existing application features.
+- At least as secure as the original application.
+
+### PRIORITY ORDER
+
+1. Security and data protection.
+2. Application correctness and stability.
+3. Functional compatibility.
+4. Performance and responsiveness.
+5. Resource efficiency.
+
+If a performance improvement conflicts with a security requirement, reject that optimization.
+
+==================================================
+FINAL DIRECTIVE
+==================================================
+
+Do not perform a destructive rewrite.
+
+First understand the existing architecture.
+
+Measure before changing anything.
+
+Reuse working implementations.
+
+Integrate incomplete implementations.
+
+Add genuinely missing capabilities.
+
+Optimize only where measurements justify the changes.
+
+Test after each major modification.
+
+Preserve all existing security controls and functionality.
+
+Make TrustFabric Nexus significantly faster, smoother, more responsive, more efficient and more maintainable.
+
+**THE MOST IMPORTANT REQUIREMENT: ZERO SECURITY COMPROMISE AND ZERO UNNECESSARY FUNCTIONAL REGRESSIONS.**
+
+The final result must be a fully functional, optimized version of the existing TrustFabric Nexus application, not a simplified replacement or a visual-only demo.

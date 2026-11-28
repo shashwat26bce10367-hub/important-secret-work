@@ -1,0 +1,2404 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated human operator profile with RBAC role isolation.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 254
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "role": {
+          "type": "string",
+          "enum": [
+            "admin",
+            "user",
+            "SUPER_ADMIN",
+            "SECURITY_ADMIN",
+            "SECURITY_ANALYST",
+            "AUDITOR",
+            "VIEWER"
+          ],
+          "maxLength": 24
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "displayName", "role", "createdAt", "updatedAt"]
+    },
+    "Agent": {
+      "title": "Agent",
+      "description": "Autonomous AI agent identity tracked by DELEGATE ZERO.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "agent_type": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "role": {
+          "type": "string",
+          "enum": ["Research", "Finance", "HR", "Customer Support", "Operations", "Administrator"],
+          "maxLength": 32
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "status": {
+          "type": "string",
+          "enum": ["ACTIVE", "INACTIVE", "SUSPENDED", "DEACTIVATED"],
+          "maxLength": 16
+        },
+        "model_name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "did": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 128
+        },
+        "delegator": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 160
+        },
+        "delegation_depth": {
+          "type": "integer"
+        },
+        "trust_score": {
+          "type": "integer"
+        },
+        "anomaly_drift": {
+          "type": "number"
+        },
+        "is_demo_seeded": {
+          "type": "boolean"
+        },
+        "ownerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "agent_type",
+        "role",
+        "description",
+        "status",
+        "model_name",
+        "did",
+        "delegator",
+        "delegation_depth",
+        "trust_score",
+        "anomaly_drift",
+        "is_demo_seeded",
+        "ownerUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CredentialMetadata": {
+      "title": "CredentialMetadata",
+      "description": "Server-only agent credential hashes; browser access strictly forbidden.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "agent_id": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "key_prefix": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 24
+        },
+        "salt": {
+          "type": "string",
+          "minLength": 16,
+          "maxLength": 128
+        },
+        "secret_hash": {
+          "type": "string",
+          "minLength": 64,
+          "maxLength": 128
+        },
+        "is_active": {
+          "type": "boolean"
+        },
+        "issued_by": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "expires_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "agent_id", "key_prefix", "salt", "secret_hash", "is_active", "issued_by", "created_at", "expires_at"]
+    },
+    "ProtectedResource": {
+      "title": "ProtectedResource",
+      "description": "Enterprise data asset protected by DATASHADOW classification tiers.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "code": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80,
+          "pattern": "^[A-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 160
+        },
+        "kind": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40
+        },
+        "classification": {
+          "type": "string",
+          "enum": ["PUBLIC", "INTERNAL", "CONFIDENTIAL"],
+          "maxLength": 16
+        },
+        "owner_team": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "encryption": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "records_count": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "restrictions": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "is_decoy": {
+          "type": "boolean"
+        },
+        "is_active": {
+          "type": "boolean"
+        },
+        "ownerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "code",
+        "name",
+        "kind",
+        "classification",
+        "owner_team",
+        "encryption",
+        "records_count",
+        "restrictions",
+        "is_decoy",
+        "is_active",
+        "ownerUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AgentPermission": {
+      "title": "AgentPermission",
+      "description": "Explicit RBAC permission grant scoped to an agent and resource target.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "agent_id": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "permission_code": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 100
+        },
+        "resource_target": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "action": {
+          "type": "string",
+          "enum": ["read", "write", "update", "delete", "export"],
+          "maxLength": 16
+        },
+        "status": {
+          "type": "string",
+          "enum": ["ACTIVE", "REVOKED"],
+          "maxLength": 16
+        },
+        "delegable": {
+          "type": "boolean"
+        },
+        "granted_by": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "ownerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "agent_id",
+        "permission_code",
+        "resource_target",
+        "action",
+        "status",
+        "delegable",
+        "granted_by",
+        "ownerUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AgentDelegation": {
+      "title": "AgentDelegation",
+      "description": "Bounded parent-to-child delegation record.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "parent_agent_id": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "child_agent_id": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "scope": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 255
+        },
+        "is_active": {
+          "type": "boolean"
+        },
+        "granted_by": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "expires_at": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "ownerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "parent_agent_id",
+        "child_agent_id",
+        "scope",
+        "is_active",
+        "granted_by",
+        "expires_at",
+        "ownerUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SecurityPolicy": {
+      "title": "SecurityPolicy",
+      "description": "DataShadow and Zero-Trust boundary evaluation rule.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 160
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "priority": {
+          "type": "integer"
+        },
+        "subject_role": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "action_scope": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "resource_classification": {
+          "type": "string",
+          "enum": ["PUBLIC", "INTERNAL", "CONFIDENTIAL", "ANY"],
+          "maxLength": 16
+        },
+        "resource_code": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "require_approved_destination": {
+          "type": "boolean"
+        },
+        "condition_expression": {
+          "type": "string",
+          "maxLength": 255
+        },
+        "effect": {
+          "type": "string",
+          "enum": ["ALLOW", "DENY", "QUARANTINE"],
+          "maxLength": 16
+        },
+        "hit_count_24h": {
+          "type": "integer"
+        },
+        "ownerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "description",
+        "enabled",
+        "priority",
+        "subject_role",
+        "action_scope",
+        "resource_classification",
+        "resource_code",
+        "require_approved_destination",
+        "condition_expression",
+        "effect",
+        "hit_count_24h",
+        "ownerUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AccessRequest": {
+      "title": "AccessRequest",
+      "description": "Immutable gateway access evaluation record.",
+      "type": "object",
+      "properties": {
+        "request_id": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 80,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "claimed_agent_id": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "authenticated_agent_id": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "resource_code": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "action": {
+          "type": "string",
+          "enum": ["read", "write", "update", "delete", "export"],
+          "maxLength": 16
+        },
+        "purpose": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "destination": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "decision": {
+          "type": "string",
+          "enum": ["ALLOW", "DENY"],
+          "maxLength": 8
+        },
+        "reason": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "risk_level": {
+          "type": "string",
+          "enum": ["LOW", "MEDIUM", "HIGH", "CRITICAL"],
+          "maxLength": 16
+        },
+        "ownerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "request_id",
+        "claimed_agent_id",
+        "authenticated_agent_id",
+        "resource_code",
+        "action",
+        "purpose",
+        "destination",
+        "decision",
+        "reason",
+        "risk_level",
+        "ownerUid",
+        "createdAt"
+      ]
+    },
+    "SecurityEvent": {
+      "title": "SecurityEvent",
+      "description": "Immutable high-level security event entry.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "request_id": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "event_type": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "agent_id": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "severity": {
+          "type": "string",
+          "enum": ["INFO", "WARNING", "CRITICAL"],
+          "maxLength": 16
+        },
+        "decision": {
+          "type": "string",
+          "enum": ["ALLOW", "DENY"],
+          "maxLength": 8
+        },
+        "summary": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "ownerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "request_id", "event_type", "agent_id", "severity", "decision", "summary", "ownerUid", "createdAt"]
+    },
+    "ThreatIncident": {
+      "title": "ThreatIncident",
+      "description": "Derived threat incident tracked for containment.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "severity": {
+          "type": "string",
+          "enum": ["critical", "high", "medium"],
+          "maxLength": 16
+        },
+        "category": {
+          "type": "string",
+          "enum": ["exfiltration", "privilege-escalation", "decoy-trip", "lateral-probe"],
+          "maxLength": 32
+        },
+        "agent_id": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "agent_name": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "target_resource": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "vector_summary": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "contained": {
+          "type": "boolean"
+        },
+        "ownerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "severity",
+        "category",
+        "agent_id",
+        "agent_name",
+        "target_resource",
+        "vector_summary",
+        "contained",
+        "ownerUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "DataEvent": {
+      "title": "DataEvent",
+      "description": "Immutable DataShadow data movement and DLP inspection event.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "request_id": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "agent_id": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "agent_name": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "source_resource": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "destination": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "action": {
+          "type": "string",
+          "maxLength": 16
+        },
+        "classification": {
+          "type": "string",
+          "maxLength": 16
+        },
+        "policy_result": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "decision": {
+          "type": "string",
+          "enum": ["ALLOW", "DENY"],
+          "maxLength": 8
+        },
+        "risk_signal": {
+          "type": "string",
+          "maxLength": 255
+        },
+        "interrupted": {
+          "type": "boolean"
+        },
+        "ownerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "request_id",
+        "agent_id",
+        "agent_name",
+        "source_resource",
+        "destination",
+        "action",
+        "classification",
+        "policy_result",
+        "decision",
+        "risk_signal",
+        "interrupted",
+        "ownerUid",
+        "createdAt"
+      ]
+    },
+    "AuditRecord": {
+      "title": "AuditRecord",
+      "description": "Immutable SHA-256 hash-chained audit evidence record.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "request_id": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "event_type": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "agent_id": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "agent_name": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "resource_name": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "decision": {
+          "type": "string",
+          "enum": ["ALLOW", "DENY"],
+          "maxLength": 8
+        },
+        "severity": {
+          "type": "string",
+          "enum": ["INFO", "WARNING", "CRITICAL"],
+          "maxLength": 16
+        },
+        "policy_id": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "summary": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "payload": {
+          "type": "object"
+        },
+        "sha256_hash": {
+          "type": "string",
+          "minLength": 64,
+          "maxLength": 64
+        },
+        "prev_hash": {
+          "type": "string",
+          "minLength": 64,
+          "maxLength": 64
+        },
+        "ownerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "request_id",
+        "event_type",
+        "agent_id",
+        "agent_name",
+        "resource_name",
+        "decision",
+        "severity",
+        "policy_id",
+        "summary",
+        "payload",
+        "sha256_hash",
+        "prev_hash",
+        "ownerUid",
+        "createdAt"
+      ]
+    },
+    "SystemConfig": {
+      "title": "SystemConfig",
+      "description": "TRUSTFABRIC OS control-plane guardrails configuration.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ed25519RotationHours": {
+          "type": "integer"
+        },
+        "maxDelegationDepth": {
+          "type": "integer"
+        },
+        "autoQuarantineOnDecoy": {
+          "type": "boolean"
+        },
+        "strictDlpInspection": {
+          "type": "boolean"
+        },
+        "evidenceRetentionDays": {
+          "type": "integer"
+        },
+        "ownerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "ed25519RotationHours",
+        "maxDelegationDepth",
+        "autoQuarantineOnDecoy",
+        "strictDlpInspection",
+        "evidenceRetentionDays",
+        "ownerUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ConnectionProbe": {
+      "title": "ConnectionProbe",
+      "description": "Read-only startup connection probe document.",
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string",
+          "maxLength": 32
+        }
+      },
+      "required": ["status"]
+    },
+    "IngestDestination": {
+      "title": "IngestDestination",
+      "description": "Registered DATASHADOW export destination in the server-controlled destination registry.",
+      "type": "object",
+      "properties": {
+        "destination_id": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 160
+        },
+        "type": {
+          "type": "string",
+          "enum": ["INTERNAL_SECURE_RECEIVER", "COMPLIANCE_BUCKET", "ERP_ARCHIVE", "LEDGER_SINK"],
+          "maxLength": 40
+        },
+        "endpoint": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 160
+        },
+        "status": {
+          "type": "string",
+          "enum": ["ACTIVE", "DISABLED"],
+          "maxLength": 16
+        },
+        "allowed_agent_ids": {
+          "type": "array",
+          "description": "Bounded list of authorized agent IDs permitted to export to this destination."
+        },
+        "allowed_classifications": {
+          "type": "array",
+          "description": "Bounded list of data classification tiers accepted by this destination."
+        },
+        "store_payload_explicitly": {
+          "type": "boolean"
+        },
+        "ownerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updated_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "destination_id",
+        "name",
+        "type",
+        "endpoint",
+        "status",
+        "allowed_agent_ids",
+        "allowed_classifications",
+        "store_payload_explicitly",
+        "ownerUid",
+        "created_at",
+        "updated_at"
+      ]
+    },
+    "IngestReplayRecord": {
+      "title": "IngestReplayRecord",
+      "description": "Immutable replay-protection record locking processed secure-ingest request IDs.",
+      "type": "object",
+      "properties": {
+        "request_id": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 80,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "nonce": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_.\\-]+$"
+        },
+        "agent_id": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 64
+        },
+        "destination_id": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 64
+        },
+        "decision": {
+          "type": "string",
+          "enum": ["ALLOW", "DENY"],
+          "maxLength": 8
+        },
+        "payload_sha256": {
+          "type": "string",
+          "minLength": 64,
+          "maxLength": 64
+        },
+        "payload_bytes": {
+          "type": "integer"
+        },
+        "ownerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "request_id",
+        "nonce",
+        "agent_id",
+        "destination_id",
+        "decision",
+        "payload_sha256",
+        "payload_bytes",
+        "ownerUid",
+        "created_at"
+      ]
+    },
+    "IngestNonceRecord": {
+      "title": "IngestNonceRecord",
+      "description": "Immutable unique request nonce record preventing replay attacks.",
+      "type": "object",
+      "properties": {
+        "nonce_key": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "agent_id": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 64
+        },
+        "nonce": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 128
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 80
+        },
+        "ownerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["nonce_key", "agent_id", "nonce", "request_id", "ownerUid", "created_at"]
+    },
+    "IngestExportEvent": {
+      "title": "IngestExportEvent",
+      "description": "Immutable accepted or rejected secure-ingest export metadata record (never stores raw confidential payloads by default).",
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 80,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "agent_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "destination_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "resource_code": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "data_classification": {
+          "type": "string",
+          "enum": ["PUBLIC", "INTERNAL", "CONFIDENTIAL"],
+          "maxLength": 16
+        },
+        "decision": {
+          "type": "string",
+          "enum": ["ALLOW", "DENY"],
+          "maxLength": 8
+        },
+        "error_code": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "payload_sha256": {
+          "type": "string",
+          "minLength": 64,
+          "maxLength": 64
+        },
+        "payload_bytes": {
+          "type": "integer"
+        },
+        "payload_stored": {
+          "type": "boolean"
+        },
+        "audit_record_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "audit_sha256": {
+          "type": "string",
+          "minLength": 64,
+          "maxLength": 64
+        },
+        "ownerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "event_id",
+        "request_id",
+        "agent_id",
+        "destination_id",
+        "resource_code",
+        "data_classification",
+        "decision",
+        "error_code",
+        "reason",
+        "payload_sha256",
+        "payload_bytes",
+        "payload_stored",
+        "audit_record_id",
+        "audit_sha256",
+        "ownerUid",
+        "created_at"
+      ]
+    },
+    "PhantomNetDecoy": {
+      "title": "PhantomNetDecoy",
+      "description": "Server-controlled synthetic deception resource managed by PHANTOMNET.",
+      "type": "object",
+      "properties": {
+        "decoy_id": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "decoy_name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 160
+        },
+        "decoy_type": {
+          "type": "string",
+          "enum": [
+            "DECOY_DATABASE",
+            "DECOY_API_ENDPOINT",
+            "DECOY_FINANCIAL_RECORDS",
+            "DECOY_HR_RECORDS",
+            "DECOY_CREDENTIALS",
+            "DECOY_DOCUMENT_REPO"
+          ],
+          "maxLength": 40
+        },
+        "resource_code": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 80,
+          "pattern": "^[A-Z0-9_\\-]+$"
+        },
+        "classification": {
+          "type": "string",
+          "enum": ["PUBLIC", "INTERNAL", "CONFIDENTIAL"],
+          "maxLength": 16
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "status": {
+          "type": "string",
+          "enum": ["ACTIVE", "INACTIVE"],
+          "maxLength": 16
+        },
+        "visibility_scope": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "detection_rule_id": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 64
+        },
+        "created_by": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "ownerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updated_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "decoy_id",
+        "decoy_name",
+        "decoy_type",
+        "resource_code",
+        "classification",
+        "description",
+        "status",
+        "visibility_scope",
+        "detection_rule_id",
+        "created_by",
+        "ownerUid",
+        "created_at",
+        "updated_at"
+      ]
+    },
+    "PhantomNetThreatEvent": {
+      "title": "PhantomNetThreatEvent",
+      "description": "Immutable PHANTOMNET threat detection signal observed across platform boundaries.",
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "source_event_id": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 128
+        },
+        "request_id": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "agent_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "signal_type": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 64
+        },
+        "source_module": {
+          "type": "string",
+          "enum": ["GATEWAY", "DELEGATE_ZERO", "DATASHADOW", "SECURE_INGEST", "PHANTOMNET"],
+          "maxLength": 32
+        },
+        "resource_code": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "raw_severity": {
+          "type": "string",
+          "enum": ["LOW", "MEDIUM", "HIGH", "CRITICAL"],
+          "maxLength": 16
+        },
+        "base_weight": {
+          "type": "integer"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 160
+        },
+        "description": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 500
+        },
+        "is_demo_data": {
+          "type": "boolean"
+        },
+        "ownerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "event_id",
+        "source_event_id",
+        "request_id",
+        "agent_id",
+        "signal_type",
+        "source_module",
+        "resource_code",
+        "raw_severity",
+        "base_weight",
+        "title",
+        "description",
+        "is_demo_data",
+        "ownerUid",
+        "created_at"
+      ]
+    },
+    "PhantomNetIncident": {
+      "title": "PhantomNetIncident",
+      "description": "Correlated PHANTOMNET security incident with explainable score and containment state.",
+      "type": "object",
+      "properties": {
+        "incident_id": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "agent_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "incident_type": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64
+        },
+        "title": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 160
+        },
+        "description": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 600
+        },
+        "severity": {
+          "type": "string",
+          "enum": ["LOW", "MEDIUM", "HIGH", "CRITICAL"],
+          "maxLength": 16
+        },
+        "threat_score": {
+          "type": "integer"
+        },
+        "related_event_ids": {
+          "type": "array",
+          "description": "Bounded list of correlated threat event IDs."
+        },
+        "related_request_ids": {
+          "type": "array",
+          "description": "Bounded list of correlated request IDs."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["NEW", "INVESTIGATING", "CONTAINED", "RESOLVED", "FALSE_POSITIVE"],
+          "maxLength": 24
+        },
+        "containment_status": {
+          "type": "string",
+          "enum": ["NONE", "RECOMMENDED", "CONTAINED", "RELEASED"],
+          "maxLength": 24
+        },
+        "assigned_to": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "resolution_notes": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "is_demo_data": {
+          "type": "boolean"
+        },
+        "ownerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updated_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "incident_id",
+        "agent_id",
+        "incident_type",
+        "title",
+        "description",
+        "severity",
+        "threat_score",
+        "related_event_ids",
+        "related_request_ids",
+        "status",
+        "containment_status",
+        "assigned_to",
+        "resolution_notes",
+        "is_demo_data",
+        "ownerUid",
+        "created_at",
+        "updated_at"
+      ]
+    },
+    "PhantomNetAlert": {
+      "title": "PhantomNetAlert",
+      "description": "PHANTOMNET administrator threat alert and acknowledgement ledger.",
+      "type": "object",
+      "properties": {
+        "alert_id": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "incident_id": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "agent_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "severity": {
+          "type": "string",
+          "enum": ["LOW", "MEDIUM", "HIGH", "CRITICAL"],
+          "maxLength": 16
+        },
+        "alert_type": {
+          "type": "string",
+          "enum": [
+            "NEW_INCIDENT",
+            "SEVERITY_ESCALATED",
+            "DECOY_ACCESS",
+            "CREDENTIAL_MISUSE",
+            "CONTAINMENT_EXECUTED",
+            "CONTAINMENT_RECOMMENDED",
+            "INCIDENT_RESOLVED"
+          ],
+          "maxLength": 40
+        },
+        "message": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 500
+        },
+        "acknowledged": {
+          "type": "boolean"
+        },
+        "acknowledged_by": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "ownerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updated_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "alert_id",
+        "incident_id",
+        "agent_id",
+        "severity",
+        "alert_type",
+        "message",
+        "acknowledged",
+        "acknowledged_by",
+        "ownerUid",
+        "created_at",
+        "updated_at"
+      ]
+    },
+    "PhantomNetRiskScore": {
+      "title": "PhantomNetRiskScore",
+      "description": "Computed deterministic per-agent threat score snapshot.",
+      "type": "object",
+      "properties": {
+        "agent_id": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "score": {
+          "type": "integer"
+        },
+        "severity": {
+          "type": "string",
+          "enum": ["LOW", "MEDIUM", "HIGH", "CRITICAL"],
+          "maxLength": 16
+        },
+        "critical_floor_locked": {
+          "type": "boolean"
+        },
+        "explanation": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 500
+        },
+        "window_minutes": {
+          "type": "integer"
+        },
+        "ownerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "calculated_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updated_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "agent_id",
+        "score",
+        "severity",
+        "critical_floor_locked",
+        "explanation",
+        "window_minutes",
+        "ownerUid",
+        "calculated_at",
+        "created_at",
+        "updated_at"
+      ]
+    },
+    "PhantomNetContainmentAction": {
+      "title": "PhantomNetContainmentAction",
+      "description": "Immutable containment and recovery action record.",
+      "type": "object",
+      "properties": {
+        "action_id": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "incident_id": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "agent_id": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 64
+        },
+        "action_type": {
+          "type": "string",
+          "enum": ["CONTAIN", "RELEASE", "AUTO_CONTAIN"],
+          "maxLength": 24
+        },
+        "mode": {
+          "type": "string",
+          "enum": ["MANUAL", "POLICY_AUTO"],
+          "maxLength": 24
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 500
+        },
+        "resulting_agent_status": {
+          "type": "string",
+          "enum": ["ACTIVE", "INACTIVE", "SUSPENDED", "DEACTIVATED"],
+          "maxLength": 16
+        },
+        "executed_by": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "ownerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "action_id",
+        "incident_id",
+        "agent_id",
+        "action_type",
+        "mode",
+        "reason",
+        "resulting_agent_status",
+        "executed_by",
+        "ownerUid",
+        "created_at"
+      ]
+    },
+    "PhantomNetScoringConfig": {
+      "title": "PhantomNetScoringConfig",
+      "description": "Server-controlled PHANTOMNET scoring weights, per-signal caps, and containment policy parameters.",
+      "type": "object",
+      "properties": {
+        "config_id": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "window_minutes": {
+          "type": "integer"
+        },
+        "decay_half_life_minutes": {
+          "type": "integer"
+        },
+        "frequency_threshold_per_minute": {
+          "type": "integer"
+        },
+        "auto_contain_on_decoy": {
+          "type": "boolean"
+        },
+        "auto_contain_on_bypass": {
+          "type": "boolean"
+        },
+        "auto_contain_critical_threshold": {
+          "type": "integer",
+          "description": "Nullable critical score threshold (1-100) for automatic containment."
+        },
+        "default_containment_duration_minutes": {
+          "type": "integer",
+          "description": "Nullable default containment duration in minutes (1-10080)."
+        },
+        "per_signal_caps": {
+          "type": "object"
+        },
+        "weights": {
+          "type": "object"
+        },
+        "updated_by": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "ownerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updated_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "config_id",
+        "window_minutes",
+        "decay_half_life_minutes",
+        "frequency_threshold_per_minute",
+        "auto_contain_on_decoy",
+        "auto_contain_on_bypass",
+        "auto_contain_critical_threshold",
+        "default_containment_duration_minutes",
+        "per_signal_caps",
+        "weights",
+        "updated_by",
+        "ownerUid",
+        "created_at",
+        "updated_at"
+      ]
+    },
+    "ProofLoopVerification": {
+      "title": "ProofLoopVerification",
+      "description": "Immutable PROOFLOOP independent verification evidence record linked by canonical SHA-256 evidence digest.",
+      "type": "object",
+      "properties": {
+        "verification_id": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "agent_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "resource_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "action": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "original_gateway_decision": {
+          "type": "string",
+          "enum": ["ALLOW", "DENY"],
+          "maxLength": 8
+        },
+        "verification_status": {
+          "type": "string",
+          "enum": ["VERIFIED", "VERIFICATION_FAILED", "VERIFICATION_INCOMPLETE", "INTEGRITY_ERROR"],
+          "maxLength": 32
+        },
+        "verification_timestamp": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 64
+        },
+        "identity_verification": { "type": "object" },
+        "credential_verification": { "type": "object" },
+        "authorization_verification": { "type": "object" },
+        "data_security_verification": { "type": "object" },
+        "threat_verification": { "type": "object" },
+        "decision_consistency": { "type": "object" },
+        "audit_integrity_verification": { "type": "object" },
+        "failed_checks": {
+          "type": "array",
+          "description": "Bounded list of failed verification stage/control identifiers."
+        },
+        "incomplete_checks": {
+          "type": "array",
+          "description": "Bounded list of incomplete/unverifiable stage identifiers."
+        },
+        "evidence_references": { "type": "object" },
+        "evidence_digest": {
+          "type": "string",
+          "minLength": 64,
+          "maxLength": 64
+        },
+        "previous_evidence_digest": {
+          "type": "string",
+          "minLength": 64,
+          "maxLength": 64
+        },
+        "verification_engine_version": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 32
+        },
+        "is_demo_data": { "type": "boolean" },
+        "source_channel": {
+          "type": "string",
+          "enum": ["GATEWAY", "SECURE_INGEST", "MANUAL_VERIFICATION"],
+          "maxLength": 32
+        },
+        "ownerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "verification_id",
+        "request_id",
+        "agent_id",
+        "resource_id",
+        "action",
+        "original_gateway_decision",
+        "verification_status",
+        "verification_timestamp",
+        "identity_verification",
+        "credential_verification",
+        "authorization_verification",
+        "data_security_verification",
+        "threat_verification",
+        "decision_consistency",
+        "audit_integrity_verification",
+        "failed_checks",
+        "incomplete_checks",
+        "evidence_references",
+        "evidence_digest",
+        "previous_evidence_digest",
+        "verification_engine_version",
+        "is_demo_data",
+        "source_channel",
+        "ownerUid",
+        "created_at"
+      ]
+    },
+    "ProofLoopIntegrityIncident": {
+      "title": "ProofLoopIntegrityIncident",
+      "description": "Immutable PROOFLOOP integrity failure incident generated on digest mismatch, broken chain link, missing record, duplicate ID, or broken audit chain.",
+      "type": "object",
+      "properties": {
+        "incident_id": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "detected_at": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 64
+        },
+        "failure_type": {
+          "type": "string",
+          "enum": ["MODIFIED_RECORD", "BROKEN_LINK", "MISSING_RECORD", "DUPLICATE_ID", "AUDIT_CHAIN_BROKEN"],
+          "maxLength": 32
+        },
+        "verification_id": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "request_id": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "expected_digest": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "actual_digest": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "detail": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 500
+        },
+        "severity": {
+          "type": "string",
+          "enum": ["CRITICAL", "HIGH"],
+          "maxLength": 16
+        },
+        "chain_position": {
+          "type": "integer"
+        },
+        "ownerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "incident_id",
+        "detected_at",
+        "failure_type",
+        "verification_id",
+        "request_id",
+        "expected_digest",
+        "actual_digest",
+        "detail",
+        "severity",
+        "chain_position",
+        "ownerUid",
+        "created_at"
+      ]
+    },
+    "OracleEvidence": {
+      "title": "OracleEvidence",
+      "description": "Immutable ORACLE ZERO centralized evidence index entry with canonical SHA-256 digest and provenance metadata.",
+      "type": "object",
+      "properties": {
+        "evidence_id": { "type": "string", "minLength": 3, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "evidence_type": { "type": "string", "maxLength": 40 },
+        "source_module": { "type": "string", "maxLength": 32 },
+        "source_record_id": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "request_id": { "type": "string", "maxLength": 80 },
+        "agent_id": { "type": "string", "maxLength": 64 },
+        "resource_id": { "type": "string", "maxLength": 80 },
+        "event_timestamp": { "type": "string", "maxLength": 64 },
+        "recorded_timestamp": { "type": "string", "maxLength": 64 },
+        "evidence_status": { "type": "string", "enum": ["INDEXED", "VERIFIED", "FLAGGED", "INCOMPLETE", "CORRUPTED"] },
+        "provenance_category": {
+          "type": "string",
+          "enum": [
+            "ORIGINAL_SOURCE_EVIDENCE",
+            "LIVE_BACKEND_EVIDENCE",
+            "OPERATOR_IMPORTED_EVIDENCE",
+            "CORRELATED_EVIDENCE",
+            "DERIVED_EVIDENCE",
+            "SYNTHETIC_DEMO_EVIDENCE",
+            "UNVERIFIED_EVIDENCE"
+          ]
+        },
+        "provenance_reference": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "source_digest": { "type": "string", "minLength": 64, "maxLength": 64 },
+        "evidence_digest": { "type": "string", "minLength": 64, "maxLength": 64 },
+        "previous_evidence_digest": { "type": "string", "minLength": 64, "maxLength": 64 },
+        "integrity_status": { "type": "string", "enum": ["INTACT", "TAMPERED", "BROKEN_CHAIN", "MISSING_EVIDENCE", "INCOMPLETE", "NOT_VERIFIED"] },
+        "persistence_scope": { "type": "string", "enum": ["PROCESS_LOCAL_RAM", "OPERATOR_FIRESTORE_REST"] },
+        "retention_classification": { "type": "string", "enum": ["STANDARD_AUDIT", "REGULATED_SECURITY", "FORENSIC_CRITICAL", "DEMO_EPHEMERAL"] },
+        "decision": { "type": "string", "enum": ["ALLOW", "DENY"] },
+        "severity": { "type": "string", "enum": ["INFO", "LOW", "MEDIUM", "HIGH", "CRITICAL"] },
+        "proofloop_verification_id": { "type": "string", "maxLength": 64 },
+        "proofloop_status": { "type": "string", "maxLength": 32 },
+        "audit_record_id": { "type": "string", "maxLength": 64 },
+        "incident_id": { "type": "string", "maxLength": 64 },
+        "summary": { "type": "string", "minLength": 2, "maxLength": 500 },
+        "metadata": { "type": "object" },
+        "is_synthetic_demo": { "type": "boolean" },
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "created_at": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "evidence_id", "evidence_type", "source_module", "source_record_id",
+        "event_timestamp", "recorded_timestamp", "evidence_status",
+        "provenance_category", "provenance_reference", "evidence_digest",
+        "previous_evidence_digest", "integrity_status", "persistence_scope",
+        "retention_classification", "severity", "summary", "metadata",
+        "is_synthetic_demo", "ownerUid", "created_at"
+      ]
+    },
+    "OracleLedgerEntry": {
+      "title": "OracleLedgerEntry",
+      "description": "Immutable sequential SHA-256 ORACLE ZERO evidence ledger entry.",
+      "type": "object",
+      "properties": {
+        "ledger_entry_id": { "type": "string", "minLength": 3, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "sequence_number": { "type": "integer" },
+        "evidence_id": { "type": "string", "minLength": 3, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "event_type": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "source_module": { "type": "string", "maxLength": 32 },
+        "event_timestamp": { "type": "string", "maxLength": 64 },
+        "recorded_timestamp": { "type": "string", "maxLength": 64 },
+        "actor_reference": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "request_reference": { "type": "string", "maxLength": 80 },
+        "evidence_digest": { "type": "string", "minLength": 64, "maxLength": 64 },
+        "previous_ledger_hash": { "type": "string", "minLength": 64, "maxLength": 64 },
+        "current_ledger_hash": { "type": "string", "minLength": 64, "maxLength": 64 },
+        "ledger_version": { "type": "string", "minLength": 3, "maxLength": 40 },
+        "persistence_scope": { "type": "string", "enum": ["PROCESS_LOCAL_RAM", "OPERATOR_FIRESTORE_REST"] },
+        "is_synthetic_demo": { "type": "boolean" },
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "created_at": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ledger_entry_id", "sequence_number", "evidence_id", "event_type",
+        "source_module", "event_timestamp", "recorded_timestamp", "actor_reference",
+        "evidence_digest", "previous_ledger_hash", "current_ledger_hash",
+        "ledger_version", "persistence_scope", "is_synthetic_demo", "ownerUid", "created_at"
+      ]
+    },
+    "OracleIntegrityIncident": {
+      "title": "OracleIntegrityIncident",
+      "description": "Immutable ORACLE ZERO ledger/evidence tamper or discontinuity incident record.",
+      "type": "object",
+      "properties": {
+        "incident_id": { "type": "string", "minLength": 3, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "detected_at": { "type": "string", "maxLength": 64 },
+        "failure_type": { "type": "string", "maxLength": 40 },
+        "severity": { "type": "string", "enum": ["CRITICAL", "HIGH"] },
+        "evidence_id": { "type": "string", "maxLength": 64 },
+        "ledger_entry_id": { "type": "string", "maxLength": 64 },
+        "sequence_number": { "type": "integer" },
+        "expected_hash": { "type": "string", "maxLength": 64 },
+        "actual_hash": { "type": "string", "maxLength": 64 },
+        "detail": { "type": "string", "minLength": 2, "maxLength": 500 },
+        "persistence_scope": { "type": "string", "enum": ["PROCESS_LOCAL_RAM", "OPERATOR_FIRESTORE_REST"] },
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "created_at": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "incident_id", "detected_at", "failure_type", "severity",
+        "detail", "persistence_scope", "ownerUid", "created_at"
+      ]
+    },
+    "OracleInvestigation": {
+      "title": "OracleInvestigation",
+      "description": "Immutable ORACLE ZERO forensic investigation reference record.",
+      "type": "object",
+      "properties": {
+        "investigation_id": { "type": "string", "minLength": 3, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "created_by": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "matched_evidence_ids": { "type": "array" },
+        "matched_request_ids": { "type": "array" },
+        "matched_agent_ids": { "type": "array" },
+        "contains_synthetic_demo_data": { "type": "boolean" },
+        "persistence_scope": { "type": "string", "enum": ["PROCESS_LOCAL_RAM", "OPERATOR_FIRESTORE_REST"] },
+        "notes": { "type": "string", "maxLength": 500 },
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "created_at": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "investigation_id", "title", "created_by", "matched_evidence_ids",
+        "matched_request_ids", "matched_agent_ids", "contains_synthetic_demo_data",
+        "persistence_scope", "notes", "ownerUid", "created_at"
+      ]
+    },
+    "OracleExport": {
+      "title": "OracleExport",
+      "description": "Immutable ORACLE ZERO administrator-authorized controlled evidence export log.",
+      "type": "object",
+      "properties": {
+        "export_id": { "type": "string", "minLength": 3, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "report_id": { "type": "string", "minLength": 3, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "investigation_id": { "type": "string", "maxLength": 64 },
+        "format": { "type": "string", "enum": ["JSON", "CSV"] },
+        "generated_at": { "type": "string", "maxLength": 64 },
+        "generated_by": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "evidence_count": { "type": "integer" },
+        "evidence_ids": { "type": "array" },
+        "chain_integrity_status": { "type": "string", "maxLength": 32 },
+        "export_digest": { "type": "string", "minLength": 64, "maxLength": 64 },
+        "audit_record_id": { "type": "string", "minLength": 2, "maxLength": 64 },
+        "oracle_evidence_id": { "type": "string", "maxLength": 64 },
+        "contains_synthetic_demo_data": { "type": "boolean" },
+        "persistence_scope": { "type": "string", "enum": ["PROCESS_LOCAL_RAM", "OPERATOR_FIRESTORE_REST"] },
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "created_at": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "export_id", "report_id", "format", "generated_at", "generated_by",
+        "evidence_count", "evidence_ids", "chain_integrity_status", "export_digest",
+        "audit_record_id", "contains_synthetic_demo_data", "persistence_scope",
+        "ownerUid", "created_at"
+      ]
+    },
+    "RecoverySnapshot": {
+      "title": "RecoverySnapshot",
+      "description": "Immutable versioned recovery snapshot metadata with canonical SHA-256 digest and manifest.",
+      "type": "object",
+      "properties": {
+        "snapshot_id": { "type": "string", "minLength": 3, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "schema_version": { "type": "string", "enum": ["trustfabric.recovery.v2"], "maxLength": 40 },
+        "created_by": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "source_runtime_version": { "type": "string", "minLength": 2, "maxLength": 64 },
+        "manifest": { "type": "array" },
+        "record_counts": { "type": "object" },
+        "snapshot_digest": { "type": "string", "minLength": 64, "maxLength": 64 },
+        "previous_snapshot_id": { "type": "string", "maxLength": 64 },
+        "recovery_status": { "type": "string", "enum": ["READY", "VERIFIED", "APPLIED", "REJECTED"] },
+        "persistence_scope": { "type": "string", "enum": ["PROCESS_LOCAL_RAM", "OPERATOR_FIRESTORE_REST"] },
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "created_at": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "snapshot_id", "schema_version", "created_by", "source_runtime_version",
+        "manifest", "record_counts", "snapshot_digest", "recovery_status",
+        "persistence_scope", "ownerUid", "created_at"
+      ]
+    },
+    "AgentMemory": {
+      "title": "AgentMemory",
+      "description": "Tenant-and-owner-isolated persistent agent cognitive memory record (non-authoritative context only).",
+      "type": "object",
+      "properties": {
+        "memory_id": { "type": "string", "minLength": 2, "maxLength": 128 },
+        "owner_agent_id": { "type": "string", "minLength": 2, "maxLength": 64 },
+        "category": { "type": "string", "enum": ["WORKING", "EPISODIC", "SEMANTIC", "PROCEDURAL"] },
+        "scope": { "type": "string", "enum": ["AGENT_PRIVATE", "DELEGATED_SHARED", "SESSION_EPHEMERAL", "SHARED_PUBLIC"] },
+        "source_type": { "type": "string", "enum": ["USER_INPUT", "AGENT_OBSERVATION", "RAG_DERIVED", "SYSTEM_POLICY", "EXTERNAL_TOOL", "SYNTHETIC_DEMO"] },
+        "source_ref": { "type": "string", "minLength": 2, "maxLength": 240 },
+        "source_provenance": { "type": "string", "minLength": 2, "maxLength": 240 },
+        "classification": { "type": "string", "enum": ["PUBLIC", "INTERNAL", "CONFIDENTIAL"] },
+        "sensitivity": { "type": "string", "enum": ["LOW", "MEDIUM", "HIGH", "CRITICAL"] },
+        "namespace": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "title": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "summary": { "type": "string", "minLength": 0, "maxLength": 360 },
+        "content": { "type": "string", "minLength": 2, "maxLength": 8000 },
+        "sanitized_preview": { "type": "string", "minLength": 0, "maxLength": 400 },
+        "status": { "type": "string", "enum": ["ACTIVE", "EXPIRED", "REVOKED", "POISONED_QUARANTINED", "TAMPER_DETECTED"] },
+        "current_version": { "type": "integer" },
+        "content_digest": { "type": "string", "minLength": 64, "maxLength": 64 },
+        "version_chain_head_digest": { "type": "string", "minLength": 64, "maxLength": 64 },
+        "trust_score": { "type": "integer" },
+        "tenant_id": { "type": "string", "minLength": 2, "maxLength": 64 },
+        "owner_actor_key": { "type": "string", "minLength": 2, "maxLength": 128 },
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "task_id": { "type": "string", "minLength": 0, "maxLength": 80 },
+        "correlation_id": { "type": "string", "minLength": 0, "maxLength": 96 },
+        "memory_trust_mode": { "type": "string", "enum": ["NON_AUTHORITATIVE_CONTEXT_ONLY"] },
+        "created_by": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "created_at": { "type": "string", "format": "date-time" },
+        "updated_at": { "type": "string", "format": "date-time" },
+        "expires_at": { "type": "string", "minLength": 0, "maxLength": 64 },
+        "proofloop_digest": { "type": "string", "minLength": 64, "maxLength": 64 }
+      },
+      "required": [
+        "memory_id", "owner_agent_id", "category", "scope", "source_type",
+        "source_ref", "source_provenance", "classification", "sensitivity",
+        "namespace", "title", "summary", "content", "sanitized_preview",
+        "status", "current_version", "content_digest", "version_chain_head_digest",
+        "trust_score", "tenant_id", "owner_actor_key", "ownerUid",
+        "task_id", "correlation_id", "memory_trust_mode", "created_by",
+        "created_at", "updated_at", "expires_at", "proofloop_digest"
+      ]
+    },
+    "RagDocument": {
+      "title": "RagDocument",
+      "description": "Authorized, integrity-verified Secure RAG knowledge base document metadata.",
+      "type": "object",
+      "properties": {
+        "doc_id": { "type": "string", "minLength": 2, "maxLength": 128 },
+        "logical_doc_key": { "type": "string", "minLength": 2, "maxLength": 96 },
+        "title": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "source_origin": { "type": "string", "minLength": 2, "maxLength": 200 },
+        "owner_agent_id": { "type": "string", "minLength": 2, "maxLength": 64 },
+        "tenant_id": { "type": "string", "minLength": 2, "maxLength": 64 },
+        "classification": { "type": "string", "enum": ["PUBLIC", "INTERNAL", "CONFIDENTIAL"] },
+        "permitted_roles": { "type": "array" },
+        "permitted_agent_ids": { "type": "array" },
+        "version": { "type": "integer" },
+        "content_digest": { "type": "string", "minLength": 64, "maxLength": 64 },
+        "trust_status": { "type": "string", "enum": ["TRUSTED", "QUARANTINED", "STALE", "REVOKED"] },
+        "revoked": { "type": "boolean" },
+        "outdated": { "type": "boolean" },
+        "deleted": { "type": "boolean" },
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "created_at": { "type": "string", "format": "date-time" },
+        "updated_at": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "doc_id", "logical_doc_key", "title", "source_origin", "owner_agent_id",
+        "tenant_id", "classification", "permitted_roles", "permitted_agent_ids",
+        "version", "content_digest", "trust_status", "revoked", "outdated",
+        "deleted", "ownerUid", "created_at", "updated_at"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Authenticated human operator profiles and roles."
+    },
+    "/agents/{agentId}": {
+      "schema": { "$ref": "#/entities/Agent" },
+      "description": "Autonomous AI agents registered in DELEGATE ZERO."
+    },
+    "/credentials/{credentialId}": {
+      "schema": { "$ref": "#/entities/CredentialMetadata" },
+      "description": "Server-only agent credential hashes; browser access denied."
+    },
+    "/resources/{resourceId}": {
+      "schema": { "$ref": "#/entities/ProtectedResource" },
+      "description": "Protected enterprise data resources."
+    },
+    "/permissions/{permissionId}": {
+      "schema": { "$ref": "#/entities/AgentPermission" },
+      "description": "Agent RBAC permissions and delegated capabilities."
+    },
+    "/delegations/{delegationId}": {
+      "schema": { "$ref": "#/entities/AgentDelegation" },
+      "description": "Bounded parent-to-child delegation records."
+    },
+    "/policies/{policyId}": {
+      "schema": { "$ref": "#/entities/SecurityPolicy" },
+      "description": "DataShadow and boundary enforcement policies."
+    },
+    "/access_requests/{requestId}": {
+      "schema": { "$ref": "#/entities/AccessRequest" },
+      "description": "Immutable Security Gateway request evaluation ledger."
+    },
+    "/security_events/{eventId}": {
+      "schema": { "$ref": "#/entities/SecurityEvent" },
+      "description": "Immutable security event feed."
+    },
+    "/threat_incidents/{incidentId}": {
+      "schema": { "$ref": "#/entities/ThreatIncident" },
+      "description": "Derived threat constellation incidents."
+    },
+    "/data_events/{eventId}": {
+      "schema": { "$ref": "#/entities/DataEvent" },
+      "description": "Immutable DataShadow movement and DLP events."
+    },
+    "/audit_records/{recordId}": {
+      "schema": { "$ref": "#/entities/AuditRecord" },
+      "description": "Immutable SHA-256 chained audit records."
+    },
+    "/system_config/{configId}": {
+      "schema": { "$ref": "#/entities/SystemConfig" },
+      "description": "System control-plane settings."
+    },
+    "/test/{docId}": {
+      "schema": { "$ref": "#/entities/ConnectionProbe" },
+      "description": "Startup Firestore connection probe target."
+    },
+    "/destinations/{destinationId}": {
+      "schema": { "$ref": "#/entities/IngestDestination" },
+      "description": "Server-controlled DataShadow destination registry."
+    },
+    "/ingest_requests/{requestId}": {
+      "schema": { "$ref": "#/entities/IngestReplayRecord" },
+      "description": "Immutable replay-protection request ID ledger."
+    },
+    "/ingest_nonces/{nonceKey}": {
+      "schema": { "$ref": "#/entities/IngestNonceRecord" },
+      "description": "Immutable unique request nonce replay-protection ledger."
+    },
+    "/ingest_exports/{eventId}": {
+      "schema": { "$ref": "#/entities/IngestExportEvent" },
+      "description": "Immutable accepted and rejected secure-ingest export metadata."
+    },
+    "/phantomnet_decoys/{decoyId}": {
+      "schema": { "$ref": "#/entities/PhantomNetDecoy" },
+      "description": "Synthetic deception resources controlled by PHANTOMNET administrators."
+    },
+    "/phantomnet_threat_events/{eventId}": {
+      "schema": { "$ref": "#/entities/PhantomNetThreatEvent" },
+      "description": "Immutable PHANTOMNET real-time agent threat detection events."
+    },
+    "/phantomnet_incidents/{incidentId}": {
+      "schema": { "$ref": "#/entities/PhantomNetIncident" },
+      "description": "Correlated PHANTOMNET threat incidents and investigation history (non-deletable)."
+    },
+    "/phantomnet_alerts/{alertId}": {
+      "schema": { "$ref": "#/entities/PhantomNetAlert" },
+      "description": "PHANTOMNET administrator alerts and acknowledgement status (non-deletable)."
+    },
+    "/phantomnet_risk_scores/{agentId}": {
+      "schema": { "$ref": "#/entities/PhantomNetRiskScore" },
+      "description": "Server-computed deterministic per-agent risk score snapshots."
+    },
+    "/phantomnet_containment_actions/{actionId}": {
+      "schema": { "$ref": "#/entities/PhantomNetContainmentAction" },
+      "description": "Immutable containment and recovery action ledger."
+    },
+    "/phantomnet_scoring_config/{configId}": {
+      "schema": { "$ref": "#/entities/PhantomNetScoringConfig" },
+      "description": "Server-controlled PHANTOMNET scoring weights and containment policy configuration."
+    },
+    "/proofloop_verifications/{verificationId}": {
+      "schema": { "$ref": "#/entities/ProofLoopVerification" },
+      "description": "Immutable PROOFLOOP independent verification records chained by canonical SHA-256 evidence digests."
+    },
+    "/proofloop_integrity_incidents/{incidentId}": {
+      "schema": { "$ref": "#/entities/ProofLoopIntegrityIncident" },
+      "description": "Immutable PROOFLOOP cryptographic chain integrity incident ledger."
+    },
+    "/oracle_evidence/{evidenceId}": {
+      "schema": { "$ref": "#/entities/OracleEvidence" },
+      "description": "Immutable ORACLE ZERO centralized evidence index with provenance and SHA-256 digests."
+    },
+    "/oracle_ledger_entries/{entryId}": {
+      "schema": { "$ref": "#/entities/OracleLedgerEntry" },
+      "description": "Immutable sequential SHA-256 ORACLE ZERO cryptographic evidence ledger."
+    },
+    "/oracle_integrity_incidents/{incidentId}": {
+      "schema": { "$ref": "#/entities/OracleIntegrityIncident" },
+      "description": "Immutable ORACLE ZERO ledger/evidence tamper and discontinuity incident records."
+    },
+    "/oracle_investigations/{investigationId}": {
+      "schema": { "$ref": "#/entities/OracleInvestigation" },
+      "description": "Immutable ORACLE ZERO forensic investigation metadata and bounded evidence references."
+    },
+    "/oracle_exports/{exportId}": {
+      "schema": { "$ref": "#/entities/OracleExport" },
+      "description": "Immutable ORACLE ZERO administrator-authorized controlled evidence export ledger."
+    },
+    "/recovery_snapshots/{snapshotId}": {
+      "schema": { "$ref": "#/entities/RecoverySnapshot" },
+      "description": "Immutable versioned recovery snapshot manifests and canonical SHA-256 digests (SUPER_ADMIN create only)."
+    },
+    "/agent_memories/{memoryId}": {
+      "schema": { "$ref": "#/entities/AgentMemory" },
+      "description": "Owner-and-tenant-isolated persistent AI agent cognitive memory records."
+    },
+    "/rag_documents/{docId}": {
+      "schema": { "$ref": "#/entities/RagDocument" },
+      "description": "Authorized Secure RAG knowledge document metadata with quarantine and versioning state."
+    }
+  }
+}

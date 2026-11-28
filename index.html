@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>TRUSTFABRIC NEXUS — Autonomous AI Security Operating System</title>
+    <meta name="description" content="Next-generation autonomous AI security operating system featuring a living 3D spatial core, cryptographic agent identity delegation, data flow intelligence, and interactive attack simulation." />
+    <meta property="og:title" content="TRUSTFABRIC NEXUS — Autonomous AI Security Operating System" />
+    <meta property="og:description" content="Operate your autonomous AI civilization with spatial trust boundaries, cryptographic identity verification, and forensic evidence." />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Outfit:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <style>
+      #tf-boot-screen {
+        position: fixed;
+        inset: 0;
+        z-index: 9999;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+        background-color: #05070b;
+        background-image:
+          radial-gradient(circle at 50% 42%, rgba(14, 165, 233, 0.1), transparent 58%),
+          linear-gradient(to right, rgba(56, 189, 248, 0.04) 1px, transparent 1px),
+          linear-gradient(to bottom, rgba(56, 189, 248, 0.04) 1px, transparent 1px);
+        background-size: 100% 100%, 32px 32px, 32px 32px;
+        color: #eef2f8;
+        font-family: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+        opacity: 1;
+        transform: scale(1);
+        transition: opacity 280ms cubic-bezier(0.16, 1, 0.3, 1),
+          transform 280ms cubic-bezier(0.16, 1, 0.3, 1);
+      }
+
+      #tf-boot-screen.tf-boot-closing {
+        opacity: 0;
+        transform: scale(0.985);
+        pointer-events: none;
+      }
+
+      .tf-boot-card {
+        width: 100%;
+        max-width: 440px;
+        padding: 32px;
+        border-radius: 16px;
+        background: linear-gradient(180deg, rgba(13, 18, 30, 0.94) 0%, rgba(8, 11, 19, 0.96) 100%);
+        border: 1px solid rgba(148, 163, 184, 0.14);
+        box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      }
+
+      .tf-boot-header {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        margin-bottom: 24px;
+      }
+
+      .tf-boot-emblem {
+        width: 48px;
+        height: 48px;
+        flex-shrink: 0;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: rgba(14, 165, 233, 0.08);
+        border: 1px solid rgba(56, 189, 248, 0.25);
+      }
+
+      .tf-boot-title {
+        margin: 0;
+        font-family: "Outfit", system-ui, -apple-system, sans-serif;
+        font-size: 20px;
+        font-weight: 600;
+        letter-spacing: -0.01em;
+        line-height: 1.2;
+        color: #eef2f8;
+      }
+
+      .tf-boot-subtitle {
+        margin: 4px 0 0;
+        font-size: 13px;
+        line-height: 1.45;
+        color: #94a3b8;
+      }
+
+      .tf-boot-track {
+        position: relative;
+        width: 100%;
+        height: 4px;
+        border-radius: 9999px;
+        background: rgba(148, 163, 184, 0.14);
+        overflow: hidden;
+      }
+
+      .tf-boot-fill {
+        width: 100%;
+        height: 100%;
+        border-radius: 9999px;
+        background: linear-gradient(90deg, #0ea5e9 0%, #38bdf8 100%);
+        transform-origin: left center;
+        transform: scaleX(0.24);
+        transition: transform 320ms cubic-bezier(0.16, 1, 0.3, 1);
+      }
+
+      #tf-boot-screen:not(.tf-boot-active) .tf-boot-fill {
+        animation: tf-boot-premount 1.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      }
+
+      @keyframes tf-boot-premount {
+        0% {
+          transform: scaleX(0.12);
+        }
+        100% {
+          transform: scaleX(0.42);
+        }
+      }
+
+      .tf-boot-footer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-top: 14px;
+        font-size: 12.5px;
+        line-height: 1.4;
+      }
+
+      #tf-boot-status {
+        color: #cbd5e1;
+      }
+
+      #tf-boot-pct {
+        font-family: "JetBrains Mono", ui-monospace, monospace;
+        font-variant-numeric: tabular-nums;
+        font-size: 12px;
+        color: #38bdf8;
+        flex-shrink: 0;
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        #tf-boot-screen,
+        .tf-boot-fill {
+          transition: none;
+          animation: none;
+        }
+      }
+    </style>
+  </head>
+  <body class="bg-[#05070B] text-slate-100 antialiased selection:bg-cyan-500/30 selection:text-cyan-100 overflow-hidden">
+    <div id="tf-boot-screen" role="status" aria-live="polite" aria-label="Loading TRUSTFABRIC NEXUS">
+      <div class="tf-boot-card">
+        <div class="tf-boot-header">
+          <div class="tf-boot-emblem" aria-hidden="true">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 2.5L19.5 6.8V13.2C19.5 17.5 16.3 20.8 12 22C7.7 20.8 4.5 17.5 4.5 13.2V6.8L12 2.5Z" />
+              <circle cx="12" cy="12" r="3.2" stroke="#7dd3fc" />
+            </svg>
+          </div>
+          <div>
+            <h1 class="tf-boot-title">TRUSTFABRIC NEXUS</h1>
+            <p class="tf-boot-subtitle">Autonomous AI Security Operating System</p>
+          </div>
+        </div>
+        <div class="tf-boot-track" aria-hidden="true">
+          <div id="tf-boot-bar" class="tf-boot-fill"></div>
+        </div>
+        <div class="tf-boot-footer">
+          <span id="tf-boot-status">Loading application modules...</span>
+          <span id="tf-boot-pct">24%</span>
+        </div>
+      </div>
+    </div>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
