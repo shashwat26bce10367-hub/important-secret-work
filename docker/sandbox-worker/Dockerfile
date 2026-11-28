@@ -1,5 +1,5 @@
 # TrustFabric Nexus — Hardened Non-Root AI Tool Sandbox Worker
-# Multi-stage build with minimal attack surface, UID 65532 (non-root), read-only filesystem compatible.
+
 
 FROM node:22-alpine AS base
 WORKDIR /app
